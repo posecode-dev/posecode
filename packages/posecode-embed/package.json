@@ -11,6 +11,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./docusaurus": {
+      "types": "./dist/docusaurus.d.ts",
+      "default": "./dist/docusaurus.js"
+    },
+    "./vitepress": {
+      "types": "./dist/vitepress.d.ts",
+      "default": "./dist/vitepress.js"
     }
   },
   "files": [
@@ -40,7 +48,9 @@
     "human-motion",
     "markdown",
     "mermaid",
-    "exercise"
+    "exercise",
+    "docusaurus-plugin",
+    "vitepress"
   ],
   "dependencies": {
     "posecode-parser": "0.7.0",
@@ -48,6 +58,7 @@
     "posecode-share": "0.7.0"
   },
   "devDependencies": {
+    "@types/node": "^26.2.0",
     "esbuild": "^0.28.2"
   },
   "publishConfig": {

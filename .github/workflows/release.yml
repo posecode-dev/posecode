@@ -51,6 +51,9 @@ jobs:
       # it stayed false when 0.6.0 was published, so the registry was skipped.
       - name: Check whether the MCP Registry is behind npm
         id: registry
+        if: steps.changesets.outputs.has-changesets != 'true'
+        env:
+          NPM_WAIT_MINUTES: 10
         run: node scripts/check-mcp-registry.mjs >> "$GITHUB_OUTPUT"
 
       - name: Install MCP Registry publisher

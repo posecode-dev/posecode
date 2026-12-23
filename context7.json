@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Posecode",
+  "description": "Open-source text language for human movement: write phases, joint angles, and contacts, then render an animated 3D figure in the browser.",
+  "folders": ["spec", "skills", "packages/posecode-parser", "packages/posecode-render", "packages/posecode-embed", "packages/posecode-share", "packages/posecode-mcp"],
+  "excludeFolders": ["docs/superpowers", "docs/research", "docs/diagnostics", "docs/design", "video", "playground"],
+  "excludeFiles": ["CHANGELOG.md", "CODE_OF_CONDUCT.md"],
+  "rules": [
+    "Write angles as absolute, non-negative degrees without a unit, for example `knees: flex 95`.",
+    "Repeat contacts such as `ground-lock: feet` in every step that needs them; they do not carry over.",
+    "Link a document as https://www.posecode.org/play#code= followed by encodeURIComponent(source).",
+    "Validate a document with the posecode-parser package or the posecode-mcp server before showing it."
+  ]
+}

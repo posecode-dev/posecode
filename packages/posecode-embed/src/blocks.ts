@@ -21,20 +21,56 @@ const BLOCK_SELECTOR = [
 const PLAYER_TAG = "posecode-player";
 const FALSEY = new Set(["false", "0", "no", "off"]);
 
-/** Replace each valid Posecode block under `root`; returns the new players. */
-export function renderPosecodeBlocks(root: ParentNode = document): HTMLElement[] {
+/** Marks a block that already has a player, so repeated calls add nothing. */
+const DONE_ATTRIBUTE = "data-posecode-rendered";
+
+export interface BlockOptions {
+  /**
+   * Hide the code block and put the player after it, instead of replacing it.
+   * Use this where React or Vue owns the page: they fail when a node that they
+   * created disappears.
+   */
+  keepSource?: boolean;
+}
+
+/** The whole visual block: the tool's wrapper (copy button, label) or the pre. */
+function outerBlock(match: HTMLElement): HTMLElement {
+  const pre = match.closest<HTMLElement>("pre") ?? match;
+  return pre.parentElement?.closest<HTMLElement>("div.language-posecode") ?? pre;
+}
+
+/** The code as written. Docusaurus ends lines with <br>, which textContent drops. */
+function codeText(pre: HTMLElement): string {
+  const copy = pre.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+  return copy.textContent?.trim() ?? "";
+}
+
+/** Turn each valid Posecode block under `root` into a player; returns the new players. */
+export function renderPosecodeBlocks(
+  root: ParentNode = document,
+  { keepSource = false }: BlockOptions = {},
+): HTMLElement[] {
   const matches = Array.from(root.querySelectorAll<HTMLElement>(BLOCK_SELECTOR));
-  // Nested matches (a pre and its code) belong to one block.
-  const blocks = new Set(matches.map((el) => el.closest<HTMLElement>("pre") ?? el));
+  // Nested matches (a wrapper, its pre, and its code) belong to one block.
+  const sources = new Map(
+    matches.map((el) => [outerBlock(el), codeText(el.closest<HTMLElement>("pre") ?? el)]),
+  );
   const doc = root.ownerDocument ?? (root as Document);
 
-  return Array.from(blocks).flatMap((block) => {
-    const source = block.textContent?.trim() ?? "";
+  return Array.from(sources).flatMap(([block, source]) => {
+    if (block.hasAttribute(DONE_ATTRIBUTE)) return [];
     const { ir, errors } = parse(source);
     if (!ir || errors.length > 0) return [];
     const player = doc.createElement(PLAYER_TAG);
     player.textContent = source;
-    block.replaceWith(player);
+    if (keepSource) {
+      block.setAttribute(DONE_ATTRIBUTE, "");
+      block.style.display = "none";
+      block.after(player);
+    } else {
+      block.replaceWith(player);
+    }
     return [player];
   });
 }
