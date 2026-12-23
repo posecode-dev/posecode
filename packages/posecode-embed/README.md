@@ -69,6 +69,37 @@ It works with the HTML that common Markdown tools emit
 parse stays a normal code block. If your site swaps pages without a reload, call
 `Posecode.renderPosecodeBlocks()` after each change; pass an element to limit it.
 
+### Docusaurus
+
+Requires `posecode-embed` 0.8.0 or later. Run `npm install posecode-embed`, then:
+
+```js
+// docusaurus.config.js
+module.exports = {
+  plugins: ["posecode-embed/docusaurus"],
+};
+```
+
+### VitePress
+
+Requires `posecode-embed` 0.8.0 or later. Run `npm install posecode-embed`, then:
+
+```js
+// .vitepress/theme/index.js
+import DefaultTheme from "vitepress/theme";
+import { enhancePosecode } from "posecode-embed/vitepress";
+
+export default { extends: DefaultTheme, enhanceApp: enhancePosecode };
+```
+
+If your theme already has an `enhanceApp`, call `enhancePosecode(ctx)` inside it.
+
+### Other React or Vue sites
+
+Call `renderPosecodeBlocks(document, { keepSource: true })` in the browser after
+each page change. `keepSource` hides the code block instead of removing it, so
+the framework still finds the node that it created.
+
 ## With a bundler
 
 ```bash

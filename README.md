@@ -483,7 +483,8 @@ Embed a Posecode player on a page:
 
 Docs and blogs can also render fenced ` ```posecode ` blocks, the way Mermaid does.
 Add `data-blocks` to the script tag; see
-[`packages/posecode-embed`](packages/posecode-embed) (0.7.0 or later).
+[`packages/posecode-embed`](packages/posecode-embed) (0.7.0 or later). The same
+package has plugins for Docusaurus and VitePress (0.8.0 or later).
 
 The player can be used in:
 
