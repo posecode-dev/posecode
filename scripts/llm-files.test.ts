@@ -122,6 +122,12 @@ describe("search markup", () => {
     expect(new Set(descriptions).size).toBe(pages.length);
   });
 
+  it("lists the AI agent page that the home page links to", () => {
+    expect(read("playground/index.html")).toContain('href="/ai-animation-mcp.html"');
+    expect(read("playground/public/sitemap.xml")).toContain("/ai-animation-mcp.html</loc>");
+    expect(read("playground/public/ai-animation-mcp.html")).toContain("posecode-mcp");
+  });
+
   it("does not claim a change date it cannot know", () => {
     expect(read("playground/public/sitemap.xml")).not.toContain("<lastmod>");
   });

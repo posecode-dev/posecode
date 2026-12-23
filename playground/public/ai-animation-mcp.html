@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Agent to Editable 3D Human Motion | Posecode MCP</title>
+    <meta name="description" content="Use the open-source Posecode MCP server to draft and validate human movement as editable text, then open the motion in a 3D browser playground. See the exact tools, setup and limits." />
+    <link rel="canonical" href="https://www.posecode.org/ai-animation-mcp.html" />
+    <meta name="robots" content="index,follow" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Posecode" />
+    <meta property="og:title" content="AI agent to editable 3D human motion" />
+    <meta property="og:description" content="The MCP workflow: author a movement, validate its syntax and rig limits, then inspect it in the Posecode playground." />
+    <meta property="og:url" content="https://www.posecode.org/ai-animation-mcp.html" />
+    <meta property="og:image" content="https://www.posecode.org/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b0c0d" />
+    <script defer src="/_vercel/insights/script.js"></script>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; background:#0b0c0d; color:#f2f1eb }
+      * { box-sizing:border-box }
+      body { margin:0; line-height:1.58 }
+      a { color:#d4ff3f }
+      header { border-bottom:1px solid #303437 }
+      header .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-block:18px }
+      .wrap { max-width:850px; margin:auto; padding-inline:22px }
+      nav { display:flex; gap:18px; flex-wrap:wrap }
+      nav a { color:#c5c5bf; text-decoration:none }
+      nav a:hover { text-decoration:underline }
+      main { padding-block:64px }
+      .eyebrow { color:#d4ff3f; font-size:13px; font-weight:700; letter-spacing:.1em; text-transform:uppercase }
+      h1 { font-size:clamp(38px,7vw,64px); line-height:1.05; letter-spacing:-.045em; max-width:15ch; margin:12px 0 20px }
+      h2 { font-size:26px; line-height:1.2; margin-top:50px }
+      p, li { color:#c5c5bf }
+      .lead { font-size:19px; max-width:65ch }
+      .button { display:inline-block; background:#d4ff3f; color:#0b0c0d; font-weight:750; text-decoration:none; padding:12px 18px; border-radius:7px; margin:14px 12px 10px 0 }
+      .button.secondary { background:transparent; border:1px solid #71796b; color:#f2f1eb }
+      .steps { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); padding:0; list-style:none }
+      .steps li, .note { background:#151819; border:1px solid #303437; padding:18px; border-radius:8px }
+      .steps strong { display:block; color:#f2f1eb; margin-bottom:8px }
+      pre { overflow:auto; background:#151819; border:1px solid #303437; border-radius:8px; padding:18px; font-size:13px; line-height:1.6 }
+      code { color:#e5f3bd }
+      footer { border-top:1px solid #303437; padding:30px 0 50px; color:#9ca39e }
+      @media(max-width:650px) { header .wrap { align-items:flex-start; flex-direction:column } main { padding-block:38px } }
+    </style>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"TechArticle","headline":"AI agent to editable 3D human motion with Posecode MCP","description":"A practical, inspectable workflow for drafting human movement with an MCP client, validating it and viewing it in the browser.","url":"https://www.posecode.org/ai-animation-mcp.html","author":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"about":{"@type":"SoftwareApplication","name":"Posecode","url":"https://www.posecode.org/"}}
+    </script>
+  </head>
+  <body>
+    <header><div class="wrap"><a href="/" aria-label="Posecode home"><strong>Posecode</strong></a><nav aria-label="Main"><a href="/play">Playground</a><a href="/llm-guide.html">LLM guide</a><a href="/for-products">For products</a><a href="https://github.com/posecode-dev/posecode">GitHub</a></nav></div></header>
+    <main class="wrap">
+      <p class="eyebrow">Open-source MCP workflow</p>
+      <h1>Give an AI agent an editable body-motion layer.</h1>
+      <p class="lead">Posecode describes humanoid movement as short, readable steps. An MCP-capable agent can draft the text, check it, and hand you a link to a moving 3D figure. You can still change the source yourself.</p>
+      <a class="button" href="/play/superhero-landing?utm_source=seo_mcp">Watch a real movement →</a>
+      <a class="button secondary" href="https://github.com/posecode-dev/posecode/tree/main/packages/posecode-mcp">Inspect the MCP server</a>
+
+      <h2>From prompt to something you can edit</h2>
+      <ol class="steps">
+        <li><strong>1. Ask for a body beat</strong>Describe an action such as walking toward a door, stopping and turning back. The agent writes a <code>.posecode</code> document with phases, joints, timing and contacts.</li>
+        <li><strong>2. Validate the source</strong><code>validate_posecode</code> reports syntax errors and joint targets clamped to the configured rig limits. Fix the source before treating it as a usable movement.</li>
+        <li><strong>3. Open the motion</strong><code>render_posecode</code> returns a playground link. The 3D motion runs in the browser; the MCP server itself does not output an MP4.</li>
+        <li><strong>4. Refine the movement</strong>Change a turn, timing or contact in the text and compare the result. The document remains inspectable and versionable.</li>
+      </ol>
+
+      <h2>Run the MCP server</h2>
+      <p>In an MCP client that accepts JSON server configuration, add:</p>
+      <pre><code>{
+  "mcpServers": {
+    "posecode": {
+      "command": "npx",
+      "args": ["-y", "posecode-mcp@latest"],
+      "env": { "POSECODE_BASE_URL": "https://posecode.org" }
+    }
+  }
+}</code></pre>
+      <p>Available tools: <code>posecode_authoring_guide</code>, <code>validate_posecode</code> and <code>render_posecode</code>. The <a href="/llm-guide.html">authoring guide</a> includes the grammar and examples; the <a href="/spec.html">specification</a> defines the format.</p>
+
+      <h2>Where it fits</h2>
+      <p>A story creator can block a character’s body motion before final animation. A developer can prototype movement for a web product. An animator can inspect and revise phase timing instead of accepting an opaque generated clip. The <a href="/for-products">product integration page</a> covers the player, export paths and licensing.</p>
+      <div class="note"><strong>Scope:</strong> Posecode does not design characters, create facial acting or retarget automatically to every external rig. A validated movement is not a finished film or a guarantee of physical safety.</div>
+      <h2>Try one honest comparison</h2>
+      <p>Open the <a href="/play/superhero-landing?utm_source=seo_mcp">superhero landing</a>. Change a visible joint value or phase duration in the editor and watch what actually changes. That is the useful test: can you understand and control the result?</p>
+    </main>
+    <footer><div class="wrap">Posecode · <a href="https://github.com/posecode-dev/posecode">Source and license</a> · <a href="mailto:hello@posecode.org">Contact</a></div></footer>
+  </body>
+</html>

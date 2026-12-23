@@ -76,6 +76,7 @@ async function main() {
     { loc: `${SITE}/play` },
     { loc: `${SITE}/moves/` },
     { loc: `${SITE}/for-products` },
+    { loc: `${SITE}/ai-animation-mcp.html` },
     { loc: `${SITE}/spec.html` },
     { loc: `${SITE}/llm-guide.html` },
   ];
