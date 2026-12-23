@@ -1,5 +1,12 @@
 # posecode-mcp
 
+## 0.8.0
+
+### Patch Changes
+
+- posecode-parser@0.8.0
+  - posecode-share@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
