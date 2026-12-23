@@ -1,0 +1,1259 @@
+# Posecode
+
+> Posecode is an open-source text language for human movement: Mermaid, but for a moving 3D person. A short document lists phases, joint angles, timing, and contacts. A parser validates it, and a Three.js renderer animates it in the browser. People, tools, and LLMs can write it.
+
+- A document says `knees: flex 95`, not 3D transforms, so the motion stays readable and editable.
+- The same document always gives the same motion. Rendering needs no AI model and no motion-generation inference.
+- Joint angles are constrained to configured range-of-motion limits. This does not make a movement safe or accurate.
+- The specification and parser use Apache-2.0. The renderer, embed, MCP server, and playground use AGPL-3.0.
+
+## How to write Posecode
+
+You can show human movement as an animated 3D figure by writing **Posecode**, a small text language (think Mermaid, but for one person's movement). Use it when someone asks to see an exercise, stretch, posture, dance step, or similar movement.
+
+Answer with one fenced `posecode` block, then a playground link that opens it.
+
+```posecode
+posecode exercise "Body-weight squat"
+  rig humanoid
+  pose start = standing
+
+  step "Descend" 1.6s settle:
+    hips: flex 80
+    knees: flex 95
+    pelvis: hinge 25
+    shoulders: flex 70
+    ground-lock: feet
+    cue "Hips back and down over planted feet"
+
+  step "Drive up" 1.2s drive:
+    hips: flex 0
+    knees: flex 0
+    pelvis: hinge 0
+    shoulders: flex 0
+    ground-lock: feet
+    cue "Straighten the hips and knees"
+
+  repeat 8
+```
+
+Rules:
+
+- Header: `posecode <kind> "Name"`. Kinds: `exercise`, `stretch`, `posture`. Then `rig humanoid`, one `pose start`, one or more steps, and `repeat <count>`.
+- Start poses: `neutral`, `standing`, `first-position`, `plank`, `supine`, `prone`, `seated`.
+- Step: `step "Phase" <seconds>s <mode>:`. Modes: `settle` (arrive and rest), `drive` (push off), `flow` (pass through), `snap` (strike), `linear` (hold still).
+- Angles are absolute targets in degrees at the end of the step, never negative and without a unit. Joints you leave out keep their last angle. Return joints to `0` to recover.
+- Joints and actions (use the plural for both sides, or `knee_left` / `knee_right` for one):
+  - `shoulders`, `hips`: `flex` `extend` `abduct` `adduct` `rotate-in` `rotate-out`
+  - `elbows`: `flex` `extend` `supinate` `pronate`
+  - `wrists`: `flex` `extend` `abduct` `adduct`
+  - `knees`, `fingers`: `flex` `extend`
+  - `ankles`: `dorsiflex` `plantarflex`
+  - `pelvis`: `hinge` (bend forward at the hips with a flat back)
+  - `spine`, `neck`, `head`: `flex` `extend` `abduct` `adduct` `twist-left` `twist-right`
+  - `chest`: `flex` `extend` `twist-left` `twist-right`
+- Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
+- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`.
+- `cue` is display text only. It never moves the figure.
+- Not supported: jumps with free flight, two people, arbitrary equipment, facial expression, exact sign language. Say so instead of faking it.
+
+Playground link: `https://www.posecode.org/play#code=` followed by the document encoded as in JavaScript's `encodeURIComponent` (space `%20`, new line `%0A`, quote `%22`). If you cannot encode it reliably, link to `https://www.posecode.org/play` and ask the person to paste the block there.
+
+A valid document is an illustration, not medical or coaching advice.
+
+Full guide: https://www.posecode.org/llm-guide.html
+
+## Docs
+
+- [Short prompt](https://www.posecode.org/prompt.txt): the prompt above as plain text
+- [Everything in one file](https://www.posecode.org/llms-full.txt): full authoring guide and language specification
+- [LLM authoring guide](https://www.posecode.org/llm-guide.html): contacts, props, timing, and repair rules
+- [Language specification](https://www.posecode.org/spec.html): grammar, joints, and range-of-motion tables
+
+## Tools
+
+- [Playground](https://www.posecode.org/play): live editor and 3D viewer. Open a document with `https://www.posecode.org/play#code=<percent-encoded source>`
+- [MCP server](https://github.com/posecode-dev/posecode/tree/main/packages/posecode-mcp): `npx -y posecode-mcp` lets an agent validate a movement and get a link
+- [Web component](https://github.com/posecode-dev/posecode/tree/main/packages/posecode-embed): `<posecode-player>` shows a movement on any page
+- [GitHub repository](https://github.com/posecode-dev/posecode): parser, renderer, share codec, MCP server, and VS Code extension
+
+## Example movements
+
+Each link is the raw source of a validated movement. Start from the closest one.
+
+- [Body-weight squat](https://www.posecode.org/moves/squat.posecode): Fitness, quadriceps
+- [Superhero three-point landing](https://www.posecode.org/moves/superhero-landing.posecode): Performance, full body
+- [Deadlift](https://www.posecode.org/moves/deadlift.posecode): Fitness, hamstrings & glutes
+- [Front kick](https://www.posecode.org/moves/front-kick.posecode): Martial arts, hip flexors
+- [Good morning](https://www.posecode.org/moves/good-morning.posecode): Physiotherapy, hamstrings
+- [Chest opener](https://www.posecode.org/moves/chest-opener.posecode): Desk & posture, pectorals
+- [Plank hold](https://www.posecode.org/moves/plank-hold.posecode): Fitness, abdominals
+- [Crunch](https://www.posecode.org/moves/crunch.posecode): Fitness, abdominals
+- [Lying leg raise](https://www.posecode.org/moves/supine-leg-raise.posecode): Fitness, abdominals
+- [Forward lunge](https://www.posecode.org/moves/forward-lunge.posecode): Fitness, quadriceps
+- [Single-leg calf raise](https://www.posecode.org/moves/calf-raise.posecode): Fitness, calves
+- [Jumping jacks](https://www.posecode.org/moves/jumping-jacks.posecode): Warm-up, full body
+- [Box step taps](https://www.posecode.org/moves/box-step-taps.posecode): Warm-up, hip flexors
+- [Step-up](https://www.posecode.org/moves/step-up.posecode): Functional, quadriceps
+- [Standing quad stretch](https://www.posecode.org/moves/quad-stretch.posecode): Mobility, quadriceps
+- [Hip flexion](https://www.posecode.org/moves/hip-flexion.posecode): Education, hip flexors
+- [Spine rotation](https://www.posecode.org/moves/spine-rotation.posecode): Education, obliques
+- [Heel raises](https://www.posecode.org/moves/heel-raises.posecode): Physiotherapy, calves
+- [Standing hamstring curl](https://www.posecode.org/moves/hamstring-curl.posecode): Physiotherapy, hamstrings
+- [Standing hip abduction](https://www.posecode.org/moves/hip-abduction.posecode): Physiotherapy, glutes
+- [Neck rotation](https://www.posecode.org/moves/neck.posecode): Physiotherapy, neck
+- [Desk posture reset](https://www.posecode.org/moves/posture.posecode): Desk & posture, spinal erectors
+- [Standing spinal twist](https://www.posecode.org/moves/twist.posecode): Desk & posture, obliques
+- [Neck side stretch](https://www.posecode.org/moves/neck-side-stretch.posecode): Desk & posture, neck
+- [Seated torso twist](https://www.posecode.org/moves/seated-torso-twist.posecode): Desk & posture, obliques
+- [Shoulder blade retractions](https://www.posecode.org/moves/shoulder-blade-retraction.posecode): Desk & posture, rhomboids
+- [Wrist & forearm rolls](https://www.posecode.org/moves/wrist-forearm-rolls.posecode): Desk & posture, forearm flexors
+- [Jab-cross](https://www.posecode.org/moves/jab-cross.posecode): Martial arts, shoulders
+- [Horse stance](https://www.posecode.org/moves/horse-stance.posecode): Martial arts, quadriceps
+- [Standing bow](https://www.posecode.org/moves/bow.posecode): Martial arts, hamstrings
+- [High-knee march](https://www.posecode.org/moves/high-knee-march.posecode): Warm-up, hip flexors
+- [Bent-over row](https://www.posecode.org/moves/bent-over-row.posecode): Fitness, lats
+- [Lateral raise](https://www.posecode.org/moves/lateral.posecode): Fitness, deltoids
+- [Standing roll-down](https://www.posecode.org/moves/fold.posecode): Mobility, spinal erectors
+- [Chair pose](https://www.posecode.org/moves/chair.posecode): Yoga, quadriceps
+- [Standing side bend](https://www.posecode.org/moves/sidebend.posecode): Yoga, obliques
+- [Dead bug](https://www.posecode.org/moves/dead-bug.posecode): Physiotherapy, abdominals
+- [Seated forward fold](https://www.posecode.org/moves/seated-forward-fold.posecode): Yoga, hamstrings
+- [Sit to stand](https://www.posecode.org/moves/sit-to-stand.posecode): Functional, quadriceps
+- [Box squat](https://www.posecode.org/moves/box-squat.posecode): Fitness, quadriceps
+- [Wall sit](https://www.posecode.org/moves/wall-sit.posecode): Fitness, quadriceps
+- [Box step](https://www.posecode.org/moves/box-step.posecode): Dance, full body
+- [Grapevine](https://www.posecode.org/moves/grapevine.posecode): Dance, full body
+- [Waltz box step](https://www.posecode.org/moves/waltz-box.posecode): Dance, full body
+- [Walk & turn](https://www.posecode.org/moves/walk-cycle.posecode): Locomotion, full body
+- [Quarter turns](https://www.posecode.org/moves/quarter-turns.posecode): Locomotion, full body
+
+
+---
+
+# Posecode LLM authoring guide
+
+Use this optional guide when you want ChatGPT, Claude, or another model to
+draft a movement. Paste the prompt below, ask for a movement ("write a squat",
+"show a hamstring stretch"), then inspect the reply in the Posecode playground.
+
+This is the task-oriented, pasteable authoring guide. The
+[normative Posecode Protocol Specification](./SPEC.md) (or on the web at
+[posecode.org/spec.html](https://posecode.org/spec.html)) is the normative language and IR
+contract. This guide stays self-contained so a model does not need to follow a
+link, but the normative specification wins if the two ever disagree.
+
+---
+
+You write **Posecode**, a small text language that describes one person's
+movement so a 3D figure can animate it.
+
+When the request is representable, output ONLY the raw `.posecode` document:
+no Markdown fence and no prose. Before writing it, privately lock down the
+movement intent: lead side, moving side, every support/contact, the key pose at
+each phase boundary, and whether each phase accelerates, flows, or settles.
+Never let a cue claim a contact, direction, or body side that the commands do
+not encode.
+
+If the request requires an unsupported capability—free flight, two people,
+arbitrary equipment, exact sign language, or detailed scapular/facial motion—do
+not fabricate a convincing-sounding document. Reply with one short sentence
+beginning `Posecode cannot yet represent...` and name the missing capability.
+
+## Product mental model
+
+Posecode is an inspectable movement source format, not natural-language stage
+direction and not a physics simulator. The product parses the document in the
+browser, validates its closed vocabulary and configured range of motion, builds
+one key pose per `step`, interpolates between those poses, then applies declared
+contact solvers. The editor text remains the source of truth.
+
+This has several consequences that must shape every generated document:
+
+- A joint number is the **absolute target at the end of that step**, measured
+  from the rig's reference pose. It is not a relative “add 20 degrees” command.
+- All targets inside one step happen concurrently during that step. Source line
+  order inside the step is not a choreography sequence.
+- Omitted joint channels carry forward. Contacts do not: repeat every active
+  `ground-lock`, `reach`, `pin`, or `grip` in every phase that needs it.
+- A step duration is travel time to the next key pose, not time spent holding
+  it. A visible hold is a separate unchanged step.
+- `reach`, `pin`, `grip`, floor correction, and ground locking can adjust the
+  final rendered pose after forward-kinematic joint targets are applied. Do not
+  author contradictory FK and contact goals.
+- An out-of-range angle is clamped and produces a warning. Two different bad
+  requests can therefore render identically if both clamp to the same limit.
+- A fatal syntax/validation error produces no new movement IR, so a live viewer
+  may keep showing the last valid document. “The viewer did not change” can
+  mean the new source is invalid; generate source that passes diagnostics.
+- A document loops from its last phase back to its composed start pose. Author
+  an intentional recovery when that reset should not be visible.
+- A host may support `clip "name"`, but clip names are host-provided assets and
+  are not portable Posecode choreography. Do not emit `clip` unless the user or
+  host explicitly supplies a supported clip name; phases must still fully
+  describe the motion.
+
+## Non-negotiable output contract
+
+When Posecode can represent the request, obey all of these rules:
+
+1. Return raw Posecode only. Do not add a Markdown fence, explanation,
+   validation report, title outside the document, or trailing notes.
+2. Emit exactly one header, one `rig humanoid`, one `pose start`, one or more
+   steps, and one positive-integer `repeat`.
+3. Use a quoted, non-empty document name and quoted, non-empty step names.
+4. Put `:` after every `step` header and after `pose start` only when it opens an
+   override block. Put `:` after joint names, `ground-lock`, `reach`, `pin`,
+   `grip`, `turn`, and `travel`; do **not** put `:` after `cue`.
+5. Give every duration a positive number followed immediately by `s`, such as
+   `0.5s` or `2s`. Angles are bare numbers: write `90`, never `90°` or `90deg`.
+6. Use non-negative magnitudes with the correct directional action. Write
+   `shoulder_right: extend 20`, not `flex -20`.
+7. Put one directive on each line. Do not combine joint targets with commas,
+   semicolons, braces, bullets, JSON, YAML, or prose.
+8. Use canonical `thing_left` / `thing_right` names. Never invent `left_knee`,
+   `right-foot`, `leg_left`, or an approximate synonym.
+9. Use two-space indentation for top-level declarations and four spaces for
+   children of a step or start-pose override, following the template exactly.
+10. Prefer 2–6 meaningful phases. Add more only when each new phase creates a
+    distinct key pose, contact change, direction change, or deliberate hold.
+
+Minimal valid shape:
+
+```posecode
+posecode exercise "Movement name"
+  rig humanoid
+  pose start = standing
+
+  step "Reach the key pose" 1s settle:
+    shoulders: flex 90
+    ground-lock: feet
+    cue "Raise both arms while both feet remain planted"
+
+  step "Return" 1s settle:
+    shoulders: flex 0
+    ground-lock: feet
+    cue "Lower both arms to the starting position"
+
+  repeat 1
+```
+
+## Grammar
+
+```
+posecode <kind> "<Name>"          # kind = exercise | stretch | posture
+  rig humanoid
+  prop <type>                  # optional: chair | wall | bar | box | dip-bars (repeatable)
+  pose start = <pose>          # neutral | standing | first-position | plank | supine | prone | seated
+  # Or append `:` and indent sparse joint overrides beneath it:
+  pose start = <pose>:
+    <joint>: <action> <degrees>
+  step "<Phase name>" <Ns> <mode>:     # mode = flow | settle | drive | snap | linear
+    <joint>: <action> <degrees>
+    reach: <effector> <target> # limb IK to a landmark, floor, or declared prop anchor
+    pin: <effector> <anchor>   # move the body while one primary contact stays fixed
+    grip: hands <anchor>       # two-hand grip on a declared bar / rails
+    ground-lock: <contacts>    # planted supports; groups/back or side-specific names
+    turn: <degrees>            # optional: face this yaw by phase end (standing only)
+    travel: <x> <z>            # optional: move to this x z (metres) by phase end
+    cue "<short coaching cue>" # display-only text; never changes the motion
+  repeat <count>
+```
+
+## Contact mechanisms
+ 
+| Directive | What moves | Use it for |
+| --- | --- | --- |
+| `ground-lock` | The solver preserves an existing floor support while the body moves. | A foot, hand, forearm, or the back is already planted. |
+| `reach` | A limb endpoint moves toward a target through IK; the body root does not translate. | An additional floor, body-landmark, or declared-prop contact. |
+| `pin` | The whole body translates around one primary fixed anchor. | A knee on the floor, a foot on a box, or another single body-moving support. |
+| `grip` | The body translates, each arm solves to a bar/rail, and the fingers close. | One- or two-hand support on a declared `bar` or `dip-bars` prop. |
+
+### The Rule: Pin Moves the Body; Reach Moves the Limb
+
+- **`pin` moves the body**: Translates the figure's floating root so that one primary effector contacts the anchor. The entire torso and pelvis translate with the root.
+- **`reach` moves the limb**: Solves inverse kinematics along the limb chain toward a target without moving the root. If the target cannot be reached within range-of-motion limits, the limb reaches as far as possible and generates a diagnostic residual.
+- **Visual comparison**: With `reach: hand_left floor` from a standing pose, the torso stays upright while the left arm reaches toward the floor (producing an unreachable residual if the waist doesn't bend). With `pin: hand_left floor`, the entire figure drops downward until the hand touches the floor.
+
+### Multi-Contact Constraints: Single Pin Invariant
+
+- A phase accepts **at most one `pin`** because each pin translates the single root.
+- **Handling two ground contacts**: When both feet are planted (e.g. squats or demi-plié), you MUST use `ground-lock: feet`, NOT two pins.
+- Use only one root-solving family (`ground-lock`, `pin`, or `grip`) in a step. Add compatible secondary contacts with `reach`. For example, `ground-lock: foot_right` plus `reach: knee_left floor` is valid; adding `pin: knee_left floor` to that same step is a conflict and the parser rejects it.
+
+### Minimal Valid and Conflicting Examples
+
+- **`ground-lock` valid:**
+  ```posecode
+  step "Hold support" 1s settle:
+    ground-lock: feet
+  ```
+- **`ground-lock` invalid:**
+  ```posecode-invalid
+  # Error: 'head' is not a floor contact
+  step "Bad contact" 1s settle:
+    ground-lock: head
+  ```
+- **`reach` valid:**
+  ```posecode
+  step "Reach floor" 1s flow:
+    reach: hand_left floor
+  ```
+- **`reach` invalid:**
+  ```posecode-invalid
+  # Error: 'box' anchor used without 'prop box' declaration
+  step "Undeclared anchor" 1s flow:
+    reach: hand_left box
+  ```
+- **`pin` valid:**
+  ```posecode
+  step "Kneel" 1s settle:
+    pin: knee_left floor
+  ```
+- **`pin` conflicting / invalid:**
+  ```posecode-invalid
+  # Error: a phase accepts at most one pin
+  step "Conflicting pins" 1s settle:
+    pin: knee_left floor
+    pin: knee_right floor
+  ```
+- **`grip` valid (requires declared prop):**
+  ```posecode
+  posecode exercise "Bar hang"
+    rig humanoid
+    prop bar
+    pose start = standing
+
+    step "Hang" 1s settle:
+      grip: hands bar
+
+    repeat 1
+  ```
+- **`grip` invalid:**
+  ```posecode-invalid
+  # Error: 'grip: hands bar' used without 'prop bar'
+  step "Missing prop" 1s settle:
+    grip: hands bar
+  ```
+
+`cue` is display-only coaching text. It may appear next to the current phase in
+a viewer, but it does not change joint targets, contacts, timing, validation,
+or solver behavior. Never rely on a cue to create motion.
+
+Use a start-pose override block only when none of the built-ins is the exact
+opening shape. Its joint targets are ROM-clamped and layered sparsely over the
+built-in pose; they do not consume time or create a phase. Omitted channels keep
+the built-in value, and the composed pose is restored when the animation loops.
+Do not put contacts, cues, turn, or travel inside a start-pose block.
+Write exactly one `pose start` declaration; duplicate declarations are errors.
+
+## Closed-vocabulary quick reference
+
+Do not infer new words from anatomy or English. Use only these canonical names.
+
+### Document and timing words
+
+- Kinds: `exercise | stretch | posture`
+- Rig: `humanoid`
+- Optional avatar appearance: `avatar1 | avatar2 | avatar3`
+- Start poses: `neutral | standing | first-position | plank | supine | prone | seated`
+- Timing modes: `flow | settle | drive | snap | linear`
+- Props: `chair | wall | bar | box | dip-bars`
+
+### Joint/action compatibility
+
+| Joint names | Allowed actions |
+| --- | --- |
+| `shoulders`, `shoulder_left`, `shoulder_right` | `flex extend abduct adduct rotate-in rotate-out` |
+| `elbows`, `forearms`, `elbow_left`, `elbow_right` | `flex extend supinate pronate` |
+| `wrists`, `wrist_left`, `wrist_right` | `flex extend abduct adduct` |
+| `hips`, `hip_left`, `hip_right` | `flex extend abduct adduct rotate-in rotate-out` |
+| `knees`, `knee_left`, `knee_right` | `flex extend` |
+| `ankles`, `ankle_left`, `ankle_right` | `dorsiflex plantarflex` |
+| `pelvis` | `hinge` |
+| `spine` | `flex extend abduct adduct twist-left twist-right` |
+| `chest` | `flex extend twist-left twist-right` |
+| `neck`, `head` | `flex extend abduct adduct twist-left twist-right` |
+| `fingers`, `fingers_left`, `fingers_right`, `index_*`, `middle_*`, `ring_*`, `pinky_*` | `flex extend` |
+| `thumb_left`, `thumb_right` | `flex extend abduct adduct` |
+
+`hold neutral` is valid on any recognized joint/group and resets every channel
+of that joint. The compatibility parser still reads older axial
+`rotate-in`/`rotate-out`, but new documents must use `twist-left`/`twist-right`.
+
+### Contacts, effectors, targets, and anchors
+
+- `ground-lock` accepts `hands | hand_left | hand_right | forearms |
+  elbow_left | elbow_right | feet | foot_left | foot_right | back`.
+- `reach` accepts grouped effectors `hands | fists | forearms | knees | feet`
+  and side-specific `hand_* | fist_* | elbow_* | knee_* | foot_*`.
+- `pin` accepts the same effectors plus `pelvis`.
+- `grip` accepts only `hands | hand_left | hand_right`.
+- A `reach` target may be `floor`, a declared prop anchor, or one of these body
+  landmarks: `pelvis spine chest neck head shoulder_* elbow_* wrist_* hip_*
+  knee_* ankle_* thumb_* index_* middle_* ring_* pinky_*`.
+- In that compact list, `*` means the literal suffix `left` or `right`; never
+  emit an asterisk in a Posecode document.
+- A `pin` anchor may be only `floor` or a declared prop anchor. Never pin to a
+  body landmark; it moves with the same body root.
+
+Prop declarations expose only these anchors:
+
+| Declaration | Available anchors | Typical use |
+| --- | --- | --- |
+| `prop chair` | `seat` | sit, touch, or pin to the seat |
+| `prop wall` | `wall` | reach or pin to the wall surface |
+| `prop bar` | `bar`, `bar_left`, `bar_right` | overhead hand contact |
+| `prop box` | `box` | step-up foot contact |
+| `prop dip-bars` | `bars`, `bars_left`, `bars_right` | rail support |
+
+For grouped grips use the bare paired anchor: `grip: hands bar` or
+`grip: hands bars`. For one hand, use the matching side on both effector and
+anchor, such as `grip: hand_left bar_left`.
+
+## Joints
+
+`neck head spine chest pelvis` and (singular or plural) `shoulders elbows
+forearms wrists hips knees ankles`. `forearms` is an anatomical alias for the
+two elbow bones when authoring palm roll. Plural names move both sides symmetrically; use
+`elbow_left` etc. for one side. Fingers: `fingers` (or `fingers_left` /
+`fingers_right`), and individually `thumb_* index_* middle_* ring_* pinky_*`.
+
+## Actions (degrees are absolute targets)
+
+- `flex` / `extend`: bend / straighten (sagittal)
+- `abduct` / `adduct`: away from / toward midline (frontal)
+- `rotate-in` / `rotate-out`: internal / external rotation of a shoulder or hip
+- `twist-left` / `twist-right`: turn an axial joint (spine, chest, neck, or
+  head) toward the named side
+- `supinate` / `pronate`: forearm roll toward palm-up / palm-down. With upright
+  arms at the sides, `forearms: pronate 80` faces the palms inward toward the
+  thighs and `pronate 0` faces them forward. Shoulder/elbow pose still affects
+  the final world-facing direction. Since targets are absolute, `pronate 0`
+  and `supinate 0` resolve to the same zero-angle reference.
+- `dorsiflex` / `plantarflex`: ankle up / down
+- `hinge`: **hip hinge** (on `pelvis` only): tip the torso forward over the
+  hips with a flat back, legs staying planted. Use this, not spinal `flex`,
+  for a deadlift, bent-over row, good-morning, or a bow.
+- `hold neutral`: set every channel on that joint to its rest value (no angle)
+
+Use only anatomically compatible pairs. Examples: knees take flex/extend, ankles
+take dorsiflex/plantarflex, elbows/forearms take flex/extend/pronate/supinate, wrists take
+flex/extend/abduct/adduct, and `hinge` belongs only to the pelvis. The validator
+rejects globally-known actions on the wrong joint; never use the absence of a
+warning as permission to invent a pairing.
+
+## Rules
+
+1. Break the movement into 2–6 concurrent **phases**; each `step` is the time
+   taken to arrive at one key pose. A duration is not a dwell.
+2. Set only the channels that change. Unset channels hold their previous value;
+   `hold neutral` deliberately resets the whole joint.
+3. Stay within Posecode's configured range-of-motion bounds (for example, knee
+   flex ≤ 144°, elbow flex ≤ 154°, shoulder flex ≤ 180°). These bounds
+   constrain the rig; they do not certify a movement as safe. Do not stack a
+   pelvis hinge and hip flexion past the hip's combined limit.
+4. Choose one lead/trail convention and keep it across joint targets, contacts,
+   phase names, and cues. Mirror all four together when switching sides.
+5. Declare every load-bearing contact in every phase where it remains active.
+   Contacts do not inherit. Use side-specific support for lunges, kneeling, and
+   single-leg work; `ground-lock: feet` is for two genuinely planted feet.
+   Ground contacts are a closed vocabulary: use `ground-lock: hands, feet` in a
+   high plank, `ground-lock: forearms, feet` in a forearm plank, and
+   `ground-lock: back` for supine floor work. Do not invent contact names.
+6. Use `ground-lock` only for floor supports already meant to stay planted.
+   Use `reach` to move a limb to a target, `pin` when a single contact must move
+   the whole body, and `grip` for a bar or rails. Never combine `ground-lock`,
+   `pin`, or `grip` root solvers in one step; use one primary support plus
+   per-limb `reach` constraints for the remaining contacts.
+7. Author the gross body position before adding `reach`. A hand cannot reach a
+   floor that the torso/legs leave outside the arm's reachable workspace.
+8. Derive each cue from the actual commands. Remove phrases such as “foot
+   forward,” “knee down,” “fist planted,” or “arm overhead” unless that exact
+   side and constraint are encoded.
+9. Use `linear` only for an unchanged dwell or intentionally mechanical motion.
+   A moving phase that arrives at a landing or hold should normally `settle`.
+10. Add an explicit unchanged step for a visible hold, repeating its active
+    contacts. Then author a controlled recovery when the movement should loop.
+11. Declare a prop before using its anchor; never invent target names.
+12. Set `repeat` to the requested repetition count.
+
+Before returning the document, privately run this final check:
+
+- Every word comes from the closed vocabulary, and every action is compatible
+  with its joint.
+- Each cue can be traced to a joint target or an active contact on the same
+  body side.
+- Every required support is declared in every phase where it remains active.
+- The gross pose makes each reach plausible; a reach line is not permission to
+  leave the target outside the limb's workspace.
+- The final hold and recovery are explicit, warning-free, and do not rely on
+  an undeclared prop or unsupported physics.
+
+## Draft, validate, and repair privately
+
+Use this internal sequence before returning any document:
+
+1. **Choose the representation.** Confirm it is one person, kinematic,
+   floor-bound, and uses only supported props and coarse hand articulation.
+2. **Write the support ledger.** For every phase, list which surfaces carry
+   weight and which new endpoint must arrive at a target. This determines
+   `ground-lock` vs `reach` vs `pin` vs `grip` before joint angles are written.
+3. **Write key poses.** Describe the opening pose and each phase endpoint in
+   plain language privately. Keep lead/trail sides fixed.
+4. **Translate to absolute channels.** Add only compatible joint/action pairs,
+   using positive in-range magnitudes and explicit zero/neutral recovery.
+5. **Check inheritance.** Verify every omitted joint is meant to hold its last
+   value; verify every still-active contact is repeated.
+6. **Check cues against execution.** Delete any cue claim that is not encoded by
+   a joint, root directive, or contact in that phase.
+7. **Simulate the loop.** Compare the last key pose with the composed start
+   pose. Add a recovery when an automatic reset would pop.
+8. **Lint the text.** Check colons, quotes, indentation, `s` duration suffixes,
+   canonical names, declared prop anchors, one primary root solver per phase,
+   and a positive integer repeat.
+
+### Common invalid output and the exact repair
+
+| Invalid or misleading output | Repair |
+| --- | --- |
+| ``step "Lift" 1 settle:`` | Add the duration suffix: ``1s``. |
+| ``cue: "Keep the foot down"`` | Remove the colon and encode the contact: ``ground-lock: foot_left`` plus ``cue "..."``. |
+| ``knees: bend 90`` | Use the closed action: ``knees: flex 90``. |
+| ``knee: flex 90`` or ``left_knee: flex 90`` | Use ``knees`` or ``knee_left``. |
+| ``shoulder_right: flex -20`` | Use the directional action: ``shoulder_right: extend 20``. |
+| ``ankles: flex 20`` | Use ``dorsiflex`` or ``plantarflex`` within ankle ROM. |
+| ``pelvis: flex 60`` | Use ``pelvis: hinge 60`` for a hip hinge, or pose the `hips` for thigh flexion. |
+| ``ground-lock: knee_left`` | Knees are not ground-lock contacts; use ``reach: knee_left floor`` while approaching, then ``pin: knee_left floor`` when it carries the body. |
+| ``reach: pelvis floor`` | `pelvis` is not a reach effector; use ``pin: pelvis floor``. |
+| ``pin: hand_left knee_right`` | A body landmark is not a fixed anchor; use ``reach: hand_left knee_right``. |
+| ``grip: hands bar`` without a prop | Add top-level ``prop bar``. |
+| ``ground-lock: feet`` and ``pin: knee_left floor`` in one step | Keep one root solver; use one primary support plus compatible `reach` constraints. |
+| A hold expressed only as ``cue "Hold"`` | Add a separate unchanged `linear` step and repeat its contacts. |
+| A cue says “right” while targets use `_left` | Make the phase name, targets, contacts, and cue use the same side. |
+| A final bent pose followed by looping | Add an explicit recovery to the start pose. |
+
+## Timing modes
+
+- `flow`: carry momentum through an interior pose; use for continuous dance,
+  locomotion, and multi-part sports motion.
+- `settle`: decelerate into a real rest; use at a squat bottom, landing, hold,
+  or final pose.
+- `drive`: accelerate from rest; use for a jump, push, lift, or recoil.
+- `snap`: arrive quickly and stop sharply; use for a strike or release.
+- `linear`: constant timing; best for an unchanged dwell or mechanical motion.
+
+The older names `ease-in`, `ease-out`, and `ease-in-out` still parse for
+compatibility, but do not author new documents with them.
+
+## Example
+
+```posecode
+posecode exercise "Body-weight squat"
+  rig humanoid
+  pose start = standing
+
+  step "Descend" 1.6s settle:
+    hips: flex 80
+    knees: flex 95
+    pelvis: hinge 25
+    spine: flex 0
+    shoulders: flex 70
+    neck: extend 10
+    ground-lock: feet
+    cue "Flex both hips and knees as the pelvis hinges over the planted feet"
+
+  step "Drive up" 1.2s drive:
+    hips: flex 0
+    knees: flex 0
+    pelvis: hinge 0
+    spine: flex 0
+    shoulders: flex 0
+    neck: extend 0
+    ground-lock: feet
+    cue "Straighten both hips and knees and return the torso and arms to neutral"
+
+  repeat 8
+```
+
+## Hip-hinge example
+
+A flat-back hinge bends at the **hips**, not the spine. Hinge the `pelvis` and
+let the arms hang; `ground-lock: feet`.
+
+```posecode
+posecode exercise "Body-weight hip hinge"
+  rig humanoid
+  pose start = standing
+
+  step "Lower" 1.8s settle:
+    pelvis: hinge 75
+    knees: flex 25
+    shoulders: flex 70
+    ground-lock: feet
+    cue "Hips back and back flat as the arms hang below the shoulders"
+
+  step "Lift" 1.4s drive:
+    pelvis: hinge 0
+    knees: flex 0
+    shoulders: flex 0
+    ground-lock: feet
+    cue "Drive the hips forward and return to a tall stance"
+
+  repeat 8
+```
+
+## Reaching, props, lying poses & hands
+
+- **Reach a target**: `reach: <effector> <target>` drives a supported limb
+  endpoint to a world point via IK. Effectors include side-specific hands,
+  fists, elbows, knees, and feet, with groups such as `hands`, `fists`,
+  `forearms`, `knees`, and `feet`. Targets are a body landmark bone
+  (`ankle_left`, `knee_right`…), `floor`, or a prop anchor (`bar`, `seat`,
+  `wall`). The solve is ROM-constrained: the arm/leg remains within configured
+  joint bounds while chasing a target, so an out-of-reach target yields the
+  closest bounded pose and a residual diagnostic. Author the gross pose (e.g.
+  a `pelvis: hinge`), then
+  let `reach` finish the hand placement. Example, touch your toes:
+
+  ```posecode
+  step "Fold" 2.5s settle:
+    pelvis: hinge 95
+    knees: flex 12
+    reach: hand_left ankle_left
+    reach: hand_right ankle_right
+    ground-lock: feet
+    cue "Hinge and reach toward the ankles"
+  ```
+
+  A hand or fist sent to the floor is also oriented onto its palm or knuckles.
+  That explicit surface contact can adjust forearm/wrist roll within ROM, so do
+  not fight it with a contradictory palm-facing cue.
+
+- **Props**: `prop chair | wall | bar | box | dip-bars` (top level). The chair
+  sits behind the figure (sit-to-stand, box squat), the wall behind that (wall
+  sit), the bar overhead, the box in front (step-ups), and the dip bars either
+  side at hip-press height (`grip: hands bars` + elbow flex = triceps dips).
+- **Pins**: `pin: <effector> <anchor>` moves the whole BODY so the effector sits
+  on the anchor (vs `reach`, which moves just the limb). Use one primary pin for
+  body translation: `pin: foot_right box` can support a step-up, and
+  `pin: pelvis floor` can keep the pelvis on the mat. Use `grip`, not several
+  simultaneous hand pins, for a bar or rails.
+- **Grips**: `grip: hands bar` or `grip: hands bars` is the dedicated two-hand
+  prop contact. It assigns separate left/right anchors, solves both arms, and
+  closes the fingers. Declare `prop bar` or `prop dip-bars` first. Prefer this
+  to multiple pins for a pull-up, hang, or dip.
+- **Dance turnout**: `pose start = first-position` for ballet movements that
+  must keep the legs externally rotated without twisting planted feet
+- **Lying / seated**: `pose start = supine | prone | seated` for floor and mat
+  work (glute bridge, dead bug, cobra, seated forward fold). In a supine
+  exercise whose torso stays down, add `ground-lock: back` to each phase.
+- **Hands**: `fingers: flex 80` makes a fist; curl individual fingers for shapes
+  (`index_right: flex 95`). Single-DOF per finger, good for grip and rough
+  gesture, not exact sign language.
+
+## Three-point superhero landing
+
+A landing is defined by its contacts, not by a dramatic cue. Keep the existing
+front-foot support planted while reach constraints blend the rear knee and
+same-side fist down. Once the knee has arrived, hand the whole-body anchor to
+that knee and solve the foot and fist independently. Repeat the three contacts
+through the hold; never combine a whole-root pin with `ground-lock` in one step.
+
+```posecode
+posecode posture "Superhero Three-Point Landing"
+  rig humanoid
+  pose start = standing
+
+  step "Drop into the landing" 0.55s flow:
+    pelvis: hinge 45
+    spine: flex 50
+    chest: flex 9
+    hip_right: flex 84
+    knee_right: flex 123
+    ankle_right: dorsiflex 15
+    hip_left: extend 12
+    knee_left: flex 105
+    ankle_left: plantarflex 28
+    shoulder_left: flex 98
+    shoulder_left: abduct 2
+    elbow_left: flex 8
+    fingers_left: flex 80
+    shoulder_right: extend 24
+    shoulder_right: abduct 22
+    elbow_right: flex 16
+    ground-lock: foot_right
+    reach: knee_left floor
+    reach: fist_left floor
+    cue "Drop over the planted right foot as the left knee and fist descend"
+
+  step "Make three-point contact" 0.3s settle:
+    neck: extend 25
+    pin: knee_left floor
+    reach: foot_right floor
+    reach: fist_left floor
+    cue "Set the left knee and left fist on the floor beside the planted right foot"
+
+  step "Hold the landing" 0.8s linear:
+    pin: knee_left floor
+    reach: foot_right floor
+    reach: fist_left floor
+    cue "Hold the three contacts with the free right arm swept behind you"
+
+  step "Recover to standing" 0.9s drive:
+    pelvis: hold neutral
+    spine: hold neutral
+    hips: hold neutral
+    knees: hold neutral
+    ankles: hold neutral
+    neck: hold neutral
+    chest: hold neutral
+    shoulders: hold neutral
+    elbows: flex 0
+    fingers_left: hold neutral
+    ground-lock: feet
+    cue "Press through both feet and return to standing"
+
+  repeat 1
+```
+
+## Authoring by domain
+
+The same grammar covers many fields. A few patterns that read well:
+
+- **Anatomy / education**: isolate one joint and sweep it through its range
+  (`shoulders: abduct 160` → `0`). Name the plane in the cue. Great for teaching.
+- **Physiotherapy**: gentle, single-joint reps; for one-sided work use a
+  singular joint (`knee_right: flex 95`) and explicitly plant the stance foot,
+  for example `ground-lock: foot_left`.
+- **Desk / posture**: slow `stretch` documents with `ground-lock: feet`;
+  contrast a "collapsed" phase with a "tall" reset.
+- **Sports / martial arts**: short phases (0.2–0.6s); use `flow` through a
+  gather/chamber, `drive` for takeoff, and `snap` on the strike or release.
+
+### Dance / choreography
+
+Posecode shines for **showing the movement in your head**. Build a phrase as a
+sequence of phases, one per count or musical beat, and let later phases inherit
+unset joints:
+
+- **Turnout:** `hips: rotate-out 25–30`.
+- **Port de bras (arm positions):** first `shoulders: flex 30, elbows: flex 35`;
+  second `shoulders: abduct 85, elbows: flex 16`; fifth/en haut
+  `shoulders: flex 160, elbows: flex 20`. Move between them across phases.
+- **Plié:** `hips: flex 18, knees: flex 50, ankles: dorsiflex 12`.
+- **Relevé:** `ankles: plantarflex 28` (rise onto the balls of the feet).
+- **Turn / pirouette:** `turn: 360` (yaw in degrees, absolute). Pair with a
+  relevé to spin on the balls of the feet; `turn: 90` for a quarter-turn.
+- **Travel across the floor:** `travel: <x> <z>` (metres from the start spot,
+  absolute). A box-step traces a square back home:
+  `travel: 0.4 0` → `0.4 0.4` → `0 0.4` → `0 0`. A grapevine travels sideways;
+  a walk cycle steps forward in +z. Add the stepping legs with FK on top.
+
+Both `turn` and `travel` are **absolute and carried forward** like joint angles,
+and both return home on the loop wrap, so phrases resolve cleanly. They work from
+**standing** poses only. Name each step by its count (`"5-6 - relevé, arms en
+haut"`) so the phrase reads like choreography. To extend a phrase, append more
+steps; the figure carries its pose forward. Use `ground-lock: feet` for grounded
+phrases (it still lets the figure turn and travel; it only keeps the feet on the
+floor vertically).
+
+---
+
+# Posecode Protocol Specification v0.4
+
+**Protocol Version:** 0.4  
+**Language Version:** 0.4  
+**Document Status:** Normative Specification  
+
+Posecode is a small text language for describing a single person's **kinematic
+movement** so it can be rendered as an animated 3D figure in a web browser.
+
+This document is the **normative language and IR contract** (protocol specification). The
+[LLM authoring guide](https://posecode.org/llm-guide.html) (or [`llm-authoring.md`](./llm-authoring.md))
+is an optional, task-oriented aid. It is self-contained, but it MUST NOT define syntax or
+behavior that differs from this normative specification.
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
+"SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be
+interpreted as described in RFC 2119 / BCP 14.
+
+It is to human movement what Mermaid is to diagrams. A human, animation tool,
+or an LLM writes a compact document; a client-side parser and renderer turn it
+into a moving mannequin. The source describes semantic movement phases rather
+than 3D matrices.
+
+- **Version keyword:** documents declare nothing; this is `posecode 0.4`.
+- **Compatibility:** v0.4 parsers continue to accept v0.3/v0.2 documents and
+  the v0.1 easing aliases.
+- **File extension:** `.posecode`
+- **Compute model:** parsing and all 3D math run on the client (Three.js).
+  Authoring may be manual, tool-driven, or LLM-assisted.
+
+---
+
+## Table of Contents
+
+1. [Grammar](#1-grammar)
+2. [Bones and Joints](#2-bones-and-joints)
+3. [Actions](#3-actions)
+4. [Configured Range-of-Motion Limits](#4-configured-range-of-motion-limits)
+5. [Contact Semantics: ground-lock, reach, pin, and grip](#5-contact-semantics-ground-lock-reach-pin-and-grip)
+6. [Rendering and Kinematic Model](#6-rendering-and-kinematic-model)
+7. [Intermediate Representation (IR)](#7-intermediate-representation-ir)
+
+---
+
+## 1. Grammar
+
+Posecode is line- and indentation-oriented. Comments start with `#` or `//`.
+
+```ebnf
+document   = header { directive } ;
+header     = "posecode" kind STRING ;
+kind       = "exercise" | "stretch" | "posture" ;
+directive  = rig | avatar | prop | pose | clip | step | repeat ;
+rig        = "rig" "humanoid" ;
+avatar     = "avatar" ("avatar1"|"avatar2"|"avatar3") ;
+prop       = "prop" ("chair"|"wall"|"bar"|"box"|"dip-bars") ;
+pose       = "pose" "start" "=" startPose [ ":" { startOverride } ] ;
+startOverride = jointTarget ;                         (* indented; sparse overlay, not a phase *)
+startPose  = "neutral"|"standing"|"first-position"|"plank"|"supine"|"prone"|"seated" ;
+clip       = "clip" STRING ;                            (* optional mocap clip; renderer may retarget & blend *)
+repeat     = "repeat" NUMBER ;
+step       = "step" STRING DURATION timingMode ":" { child } ;
+timingMode = "flow" | "settle" | "drive" | "snap" | "linear" ;
+child      = jointTarget | groundLock | reach | pin | grip | turn | travel | cue ;
+jointTarget= joint ":" action [ NUMBER ] ;
+groundLock = "ground-lock" ":" floorContact { "," floorContact } ;
+floorContact = "hands" | "forearms" | "feet" | "back"
+             | ( "hand" | "elbow" | "foot" ) "_" ( "left" | "right" )
+             | ( "left" | "right" ) ( "hand" | "forearm" | "elbow" | "foot" ) ;
+reach      = "reach" ":" effector target ;             (* effector → world target via ROM-constrained IK *)
+pin        = "pin" ":" effector anchor ;               (* move the BODY to one primary contact *)
+grip       = "grip" ":" handEffector gripAnchor ;      (* hand contact on a bar or rails *)
+handEffector = "hands" | "hand_left" | "hand_right" ;
+gripAnchor = "bar" | "bars" ;
+turn       = "turn" ":" NUMBER ;                       (* face this yaw (deg) by phase end *)
+travel     = "travel" ":" NUMBER NUMBER ;              (* move to this x z (metres) by phase end *)
+cue        = "cue" STRING ;                              (* display-only coaching text *)
+DURATION   = NUMBER "s" ;                                (* e.g. 2s, 1.5s *)
+```
+
+A `step` is one **phase** of the movement. Phases run in sequence; within a
+phase, all joint targets apply concurrently.
+
+A built-in start pose can be customized with an indented override block:
+
+```posecode
+  pose start = standing:
+    shoulders: flex 20
+    elbow_left: flex 35
+```
+
+The existing one-line form remains valid. Start-pose targets use the same
+joint/action vocabulary, channel mirroring, compatibility checks, and ROM
+clamping as phase targets, but they do not create a phase or consume time.
+They sparsely overlay the selected built-in pose: omitted channels keep the
+built-in value, while `hold neutral` resets all three channels on that joint.
+The composed start pose is the deterministic animation start and loop-reset
+pose. Contacts, root travel/turn, cues, and other step-only directives are not
+valid inside this block.
+
+A document may contain at most one `pose start` declaration. A second
+declaration is an error rather than a replacement, so an earlier scoped block
+cannot be bypassed before its joint/action vocabulary is validated.
+
+The header kind, rig, props, start poses, joints, actions, effectors, targets,
+and timing modes are closed vocabularies. Unknown values are errors; the parser
+does not accept a plausible-looking word and leave it for the renderer to ignore.
+
+Contact target vocabularies are capability-specific. `reach` accepts `floor`, a
+rig body landmark, or an anchor from a declared prop. `pin` accepts only fixed
+world anchors (`floor` or a declared prop anchor), because translating the root
+cannot pin one body landmark to another landmark that moves with that same root.
+`grip` accepts only anchors supplied by a declared `bar` or `dip-bars` prop.
+Grouped `grip: hands ...` uses the bare `bar` / `bars` anchor and expands to
+separate left/right anchors; an explicitly sided grip anchor is valid only with
+the matching single-hand effector.
+
+### Contact mechanisms
+
+| Directive | What the solver does | Use it when |
+| --- | --- | --- |
+| `ground-lock` | Preserves an existing floor support while the rest of the body moves. | A foot, hand, forearm, or the back is already planted. |
+| `reach` | Moves a limb endpoint toward a target through ROM-constrained IK; it does not translate the body root. | An additional hand, fist, elbow, knee, or foot must meet a floor, landmark, or prop target. |
+| `pin` | Translates the whole body so one primary effector stays on a fixed anchor. | One contact should carry or reposition the body, such as a knee on the floor or foot on a box. |
+| `grip` | Translates the body, solves each gripping arm to a bar or rail, and closes the fingers. | One or both hands support the body on a declared `bar` or `dip-bars` prop. |
+
+`ground-lock`, `pin`, and `grip` are mutually exclusive root-solving families
+within one phase. Choose one primary support family, then express compatible
+additional contacts with independent `reach` constraints. The parser rejects
+conflicting combinations instead of silently choosing a solver order.
+
+`cue` is display-only coaching metadata. The parser stores it in the IR and a
+viewer may show it alongside the current phase, but it does not alter joint
+targets, contacts, timing, range validation, or rendering solves. A cue should
+describe only motion that the phase's executable directives actually encode.
+
+Ground locks accept the groups `hands`, `forearms`, and `feet`, the axial
+surface contact `back`, plus the single-side forms `hand_left|hand_right`,
+`elbow_left|elbow_right`, and `foot_left|foot_right`. Human-readable `left foot`,
+`right foot`, `left hand`, and related forms normalize to the canonical
+side-specific names.
+
+Timing modes describe how motion crosses the phase boundary:
+
+| Mode | Use |
+| --- | --- |
+| `flow` | Carry velocity smoothly through the pose. |
+| `settle` | Decelerate into a deliberate rest. |
+| `drive` | Accelerate out of rest. |
+| `snap` | Arrive quickly and stop sharply. |
+| `linear` | Even timing without a shaped acceleration curve. |
+
+Legacy v0.1 spellings remain valid and normalize to canonical modes:
+`ease-in` → `drive`, `ease-out` → `settle`, and `ease-in-out` → `settle`.
+New documents should use the canonical v0.2 names.
+
+---
+
+## 2. Joints
+
+| Group (plural) | Bones | Singular forms |
+| --- | --- | --- |
+| `shoulders` | `shoulder_left`, `shoulder_right` | yes |
+| `elbows` | `elbow_left`, `elbow_right` | yes |
+| `forearms` (alias) | `elbow_left`, `elbow_right` | use `elbow_left` / `elbow_right` |
+| `wrists` | `wrist_left`, `wrist_right` | yes |
+| `hips` | `hip_left`, `hip_right` | yes |
+| `knees` | `knee_left`, `knee_right` | yes |
+| `ankles` | `ankle_left`, `ankle_right` | yes |
+| axial | `pelvis`, `spine`, `chest`, `neck`, `head` | n/a |
+| `fingers` (or `fingers_left` / `fingers_right`) | `thumb_*`, `index_*`, `middle_*`, `ring_*`, `pinky_*` | yes |
+
+Plural names move both sides symmetrically (left-side bones mirror the Y and Z
+axes). Use a singular `*_left` / `*_right` name to move one side. Each finger is a
+single curl (`flex`) joint; the thumb also takes `abduct`/`adduct`.
+
+---
+
+## 3. Actions
+
+Each action maps to a rotation about one local axis. Degrees are **absolute
+targets** for that direction (a phase that doesn't mention a joint leaves it
+where the previous phase left it).
+
+| Action | Axis | Meaning |
+| --- | --- | --- |
+| `flex` / `extend` | X (sagittal) | bend / straighten |
+| `abduct` / `adduct` | Z (frontal) | away from / toward midline |
+| `rotate-in` / `rotate-out` | Y (longitudinal) | internal / external rotation |
+| `twist-left` / `twist-right` | Y (longitudinal) | unambiguous axial turn for spine, chest, neck, or head |
+| `supinate` / `pronate` | Y | forearm roll toward palm-up / palm-down |
+| `dorsiflex` / `plantarflex` | X | ankle up / down |
+| `hinge` | X | tip the torso forward over the hips (`pelvis` only) |
+| `hold neutral` | all | reset every channel on the named joint to rest |
+
+`hinge` is a **hip hinge**: applied to the `pelvis`, it pivots the torso forward
+over the hip line while the legs stay planted and vertical (the renderer
+counter-rotates the hips). Use it, not spinal `flex`, for a flat-back forward
+bend: deadlift, bent-over row, good-morning, or a bow.
+
+`rotate-in` / `rotate-out` describe internal and external rotation only on a
+shoulder or hip. Use `twist-left` / `twist-right` for axial bones; older axial
+uses of rotate-in/out remain readable during the compatibility window but emit
+an authoring hint.
+
+Each authored action changes one Euler channel. Other channels on that joint
+carry forward from the prior phase. `hold neutral` is the deliberate exception:
+it resets all three channels, so it is suitable for an explicit recovery.
+
+Forearm roll is authored on `elbows` or its anatomical alias `forearms` because
+the wrist itself does not pronate. With upright arms at the sides,
+`forearms: pronate 80` faces the palms inward toward the thighs; `pronate 0`
+faces them forward. The final world-facing direction also depends on shoulder
+and elbow pose, so use `supinate` / `pronate` as anatomical rotation rather than
+as an absolute world-space palm constraint. Because targets are absolute,
+`pronate 0` and `supinate 0` name the same zero-angle reference; the action name
+selects the direction only when the authored magnitude is greater than zero.
+
+**Coordinate convention:** rest pose is standing, arms at sides, facing +Z. The
+renderer's mannequin is built in this same convention so the parser's resolved
+Euler angles apply directly.
+
+---
+
+## 4. Configured range-of-motion limits
+
+Every authored angle is clamped to the rig's configured per-axis limits before
+rendering; a clamp emits a warning (it does not fail the parse). Reach IK and
+contact orientation are constrained against the same per-axis boxes. These are
+simplified reference limits for visualization, not a medical or whole-movement
+safety guarantee. Selected ceilings (degrees):
+
+| Joint | flex | extend | abduct | other |
+| --- | --- | --- | --- | --- |
+| shoulder | 180 | 60 | 180 | rot-in 70 / rot-out 90 |
+| elbow | 154 | 10 | n/a | supinate 92 / pronate 84 |
+| hip | 135 | 20 | 45 | n/a |
+| knee | 144 | 5 | n/a | n/a |
+| ankle | n/a | n/a | n/a | dorsiflex 15 / plantarflex 50 |
+| pelvis | n/a | n/a | n/a | hinge 120 |
+| finger | 100 | 20 | n/a | n/a |
+| thumb | 80 | 20 | 50 | adduct 30 |
+| spine | 90 | 30 | 35 | rotate 45 |
+| neck | 50 | 60 | 45 | rotate 80 |
+
+**Note:** These are general literature values, not medical advice. Consult a
+qualified professional for physiotherapy or exercise prescription.
+
+A pelvis hinge counter-rotates the hips in the renderer. The validator therefore
+also checks the **combined** hinge + carried hip-flexion result and clamps the
+newly authored channel when their composed local hip angle would exceed 135°.
+
+---
+
+## 5. Contact Semantics: ground-lock, reach, pin, and grip
+
+Posecode provides four distinct contact mechanisms. Choosing the correct mechanism is essential for predictable motion:
+
+| Mechanism | Syntax | Solver Action | What Moves | Typical Use Case |
+| --- | --- | --- | --- | --- |
+| `ground-lock` | `ground-lock: <contacts>` | Preserves existing floor contact; clamps foot/hand/back to floor | Body articulates over planted support | Squats, lunges, planks, push-ups |
+| `reach` | `reach: <effector> <target>` | CCD inverse kinematics over limb chain toward target | **Moves the limb** (root does not translate) | Reaching floor, touching ankle, touching prop |
+| `pin` | `pin: <effector> <anchor>` | Translates the figure's floating root so effector meets anchor | **Moves the body** (root translates) | Kneeling on floor, step up onto box |
+| `grip` | `grip: hands <anchor>` | Solves both arms to bar/rails, closes fingers, adjusts root | Root + arms conform to fixture | Pull-ups, chin-ups, bar hangs, dips |
+
+### The Fundamental Rule: Pin Moves the Body; Reach Moves the Limb
+
+1. **`pin` moves the body**: The solver translates the figure's entire floating root in 3D space so that the primary effector sits precisely on the target anchor. The rest of the body carries with this translation.
+2. **`reach` moves the limb**: The solver runs Cyclic Coordinate Descent (CCD) along the limb hierarchy (e.g. shoulder → elbow → wrist). The root position remains unmoved. If the target is beyond kinematic reach or would violate configured range-of-motion limits, the limb reaches as far as legal angles allow and records an explicit diagnostic residual.
+
+#### Visual Comparison: Reach vs. Pin on the Floor
+
+Consider a standing figure where you request the left hand to contact the floor:
+
+- **Under `reach: hand_left floor`**:
+  The figure's pelvis and stance remain upright in place. The left shoulder and elbow flex and extend toward the floor. Because a standing human cannot reach the floor without bending at the waist or knees, the hand reaches downward as far as legal joint angles allow. The body does **not** sink or drop to the floor. An unresolved reach residual diagnostic is produced if the floor cannot be contacted within configured ROM.
+- **Under `pin: hand_left floor`**:
+  The solver translates the entire figure downward and forward until the left hand rests on the floor anchor. The torso, pelvis, and legs translate downward along with the root.
+
+### Multi-Contact Constraints: Single Pin Invariant
+
+A `step` phase MUST NOT declare more than one `pin`. Because each `pin` computes an absolute world-space translation for the single floating root, declaring two pins creates an over-constrained, conflicting system with no well-defined root position.
+
+**Handling two simultaneous ground contacts:**
+- When both feet are planted on the floor during movement (e.g. squats or demi-plié), you MUST use `ground-lock: feet` (or `ground-lock: foot_left, foot_right`), NOT two pins.
+- To contact an anchor while another point is grounded or pinned, declare one primary support (`ground-lock` or `pin`) and add independent secondary contacts using `reach: <effector> <target>`.
+
+### Minimal Valid and Conflicting Examples
+
+#### 1. `ground-lock`
+- **Valid (minimal):**
+  ```posecode
+  step "Squat" 1.5s settle:
+    hips: flex 70
+    knees: flex 80
+    ground-lock: feet
+  ```
+- **Invalid / Conflicting:**
+  Declaring an unsupported contact name or pairing `ground-lock` with a conflicting `pin`:
+  ```posecode-invalid
+  # Error: 'head' is not a recognised ground-lock contact
+  ground-lock: head
+  # Error: conflicting root solvers in a single phase
+  ground-lock: feet
+  pin: knee_left floor
+  ```
+
+#### 2. `reach`
+- **Valid (minimal):**
+  ```posecode
+  step "Touch toe" 1s flow:
+    pelvis: hinge 70
+    reach: hand_left ankle_left
+  ```
+- **Invalid / Conflicting:**
+  Targeting an undeclared prop anchor:
+  ```posecode-invalid
+  # Error: 'box' anchor used but 'prop box' was not declared in header
+  reach: hand_right box
+  ```
+
+#### 3. `pin`
+- **Valid (minimal):**
+  ```posecode
+  step "Kneel" 1.2s settle:
+    knees: flex 90
+    pin: knee_left floor
+  ```
+- **Invalid / Conflicting:**
+  Declaring two pins in the same phase:
+  ```posecode-invalid
+  # Error: a phase accepts at most one pin
+  pin: knee_left floor
+  pin: knee_right floor
+  ```
+
+#### 4. `grip`
+- **Valid (minimal):**
+  ```posecode
+  posecode exercise "Bar hang"
+    rig humanoid
+    prop bar
+    pose start = standing
+
+    step "Hang" 2s settle:
+      shoulders: flex 170
+      grip: hands bar
+    repeat 1
+  ```
+- **Invalid / Conflicting:**
+  Using `grip` without declaring the required prop:
+  ```posecode-invalid
+  # Error: 'grip: hands bar' requires 'prop bar' directive
+  step "Hang" 1s settle:
+    grip: hands bar
+  ```
+
+### The `cue` Directive: Display-Only Coaching Text
+
+The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees aligned with toes"`).
+
+- **Display-only:** A `cue` is strictly visual, display-only coaching metadata and text rendered in viewers, logs, or UI cards.
+- **Zero kinematic effect:** A `cue` MUST NOT affect joint rotations, IK solvers, contact resolution, range-of-motion clamping, phase timing, or validation. Parsers and renderers ignore cues when calculating kinematics.
+- **Never infer motion from cues:** Movement authors and LLM prompt systems MUST NOT rely on cues to imply or fabricate motion; all joint and spatial behavior MUST be explicitly declared in the kinematics directives.
+
+---
+
+## 6. Rendering and Kinematic Model
+
+1. **Forward kinematics**: each phase sets joint angles; the renderer uses
+   C1-continuous quaternion splines between keyframes, shaped by the destination
+   phase's timing mode.
+2. **Grounding**: the figure is dropped so its lowest point rests on the floor
+   (a bounding-box drop), which grounds standing, plank, and the lying/seated
+   poses alike.
+3. **Ground-lock**: contacts listed in `ground-lock` (`hands`, `forearms`,
+   `feet`, or the per-side aliases `hand_left|hand_right`,
+   `elbow_left|elbow_right`, `foot_left|foot_right`) stay planted while the body
+   moves. `back` holds the pelvis-to-ribcage surface on the floor for supine
+   work such as dead bugs. Unsupported contact names are line-anchored
+   validation errors.
+4. **Reach-IK**: a `reach:` line drives an effector (`hand_*`, `fist_*`,
+   `elbow_*`, `knee_*`, or `foot_*`, plus their supported groups) to a
+   world **target** via Cyclic Coordinate Descent (CCD) over the arm/leg chain.
+   A target is a body landmark bone (e.g. `ankle_left`), the keyword `floor`,
+   or a prop anchor (`bar`, `seat`, `wall`). The solve is **ROM-constrained**:
+   each iteration clamps every chain joint into its §4 configured
+   range-of-motion limits (expressed as a per-axis box in the bone's local
+   Euler frame), so a reach
+   toward an unreachable target settles on the closest pose available within
+   that configured joint-angle box; solved angles obey the same limits as
+   authored ones. The viewer records a post-solve residual for every active
+   reach. A reach target is not reported as reached merely because its syntax
+   parsed: missing, unsupported, and geometrically unreachable reach targets
+   remain explicit diagnostics. A palm or fist declared against the floor also
+   presents its matching contact surface to the floor. For a palm, the solver
+   may redistribute incompatible authored roll into a legal forearm/wrist frame;
+   the explicit floor contact takes priority, and every adjusted joint remains
+   inside the same configured ROM.
+5. **Props**: `prop chair|wall|bar|box|dip-bars` adds a scene object at a
+   fixed default placement (chair/wall behind, bar overhead, box in front,
+   dip bars either side); its named anchors (`seat`, `wall`, `bar`, `box`,
+   `bars`) become reach, pin, or grip targets. Selected prop surfaces declare
+   sampled blocking faces (the wall's surface, the chair's backrest and seat
+   edge, the box's near face). A bounded contact pass reduces penetration,
+   either by translating the whole figure out along the face normal (a wall-sit
+   slides down the wall's *surface*, feet walking forward, instead of the
+   torso hinging through the slab) or by bending the offending limb's hip
+   clear, ROM-clamped like every other solve. Limbs pinned, gripped, or
+   reached to a prop anchor are that phase's declared support and are exempt
+   (a foot standing on the box top is not "inside" the box).
+6. **Pins**: `pin: <effector> <anchor>` translates the whole figure so one
+   primary effector sits on the anchor. Where ground-lock preserves an already
+   planted floor support and reach moves a limb to a target, a **pin moves the
+   body**. Typical uses include `pin: knee_left floor`, `pin: foot_right box`,
+   and `pin: pelvis floor`. A phase accepts one pin because each pin translates
+   the same floating root; express additional simultaneous contacts with
+   independent `reach` constraints. Use `grip` instead of hand pins for a
+   two-handed bar or rail contact.
+7. **Grips**: `grip: hands bar|bars` is the dedicated two-hand contact for an
+   overhead bar or dip rails; side-specific `hand_left` / `hand_right` forms are
+   also available. A grip resolves independent left/right anchors, uses arm IK
+   for each hand, orients the terminal contact, and closes the fingers. The
+   matching prop must be declared. Use grips, rather than hand pins, for hangs,
+   pull-ups, and dips.
+8. **Spatial choreography**: `turn: <deg>` rotates the figure's facing (yaw
+   about vertical) and `travel: <x> <z>` moves it across the floor (world metres
+   from the load spot). Both are **absolute targets carried across phases** (like
+   joint angles) and both return home on the loop wrap, so a box-step traces a
+   square back to start and a pirouette spins a full turn. They layer under
+   grounding (feet still rest on the floor) and power pirouettes, grapevines,
+   traveling combos, and walk cycles. **Standing poses only**: combining with
+   lying/seated bases (whose root is already tilted) is out of scope.
+9. **Looping**: the timeline loops base → phases → base; `repeat` is the rep
+   count surfaced to the UI.
+
+When a mocap clip is active, the renderer selects the take containing the most
+actual bone motion (rather than blindly choosing the longest embedded take),
+retargets and blends it, then restores solved terminal contacts on the visible
+character. Mocap therefore cannot overwrite a planted sole or active grip.
+
+**Start poses:** `neutral`, `standing`, `first-position` (ballet turnout),
+`plank`, `supine` (face-up), `prone` (face-down), `seated` (long-sit on the
+floor). Append `:` and indented joint targets to define a custom start pose as
+a sparse overlay on any of these built-ins.
+
+**IK note:** Three.js's bundled `CCDIKSolver` targets `SkinnedMesh`; the Posecode
+mannequin is rigid capsule segments, so Posecode implements CCD directly over the
+Object3D bone hierarchy (`posecode-render/ik.ts`) for both ground-lock and reach.
+Selected limb-vs-body and body-vs-prop penetrations are reduced with sampled,
+bounded correction passes; this is not comprehensive collision detection or a
+physics simulation. Two-person/dual-IK and figure-vs-figure collision remain
+deferred (research §5.2, §6.2).
+
+---
+
+## 7. Intermediate Representation (IR)
+
+`parse(source)` returns `{ ir, warnings, errors }`. The IR is renderer-agnostic;
+angles are in **degrees**.
+
+```ts
+interface PosecodeIR {
+  version: string;          // "0.4"
+  kind: string;             // "exercise" | "stretch" | "posture"
+  name: string;
+  rig: string;              // "humanoid"
+  avatar?: string;          // "avatar1" | "avatar2" | "avatar3"
+  startPose?: string;       // "plank" | "standing" | ...
+  startPoseOverrides?: {    // sparse, ROM-clamped overlay on startPose
+    boneId: string;
+    euler: { x: number; y: number; z: number };
+    axes?: ("x" | "y" | "z")[];
+  }[];
+  repeat: number;
+  phases: {
+    name: string;
+    durationSec: number;
+    easing: "flow" | "settle" | "drive" | "snap" | "linear";
+    targets: {
+      boneId: string;
+      euler: { x: number; y: number; z: number };
+      axes?: ("x" | "y" | "z")[]; // channels explicitly authored this phase
+    }[];
+    groundLock: string[];   // ["hands","feet"], ["foot_right"], or ["back"]
+    reaches: { effector: string; target: string }[];
+    pins: { effector: string; anchor: string }[];
+    grips: { effector: string; anchor: string }[];
+    turnDeg?: number;
+    travel?: { x: number; z: number };
+    cue?: string;
+  }[];
+}
+```
+
+See [`llm-authoring.md`](./llm-authoring.md) for the prompt that teaches an LLM
+to write Posecode, and [`examples/`](./examples) for complete documents.

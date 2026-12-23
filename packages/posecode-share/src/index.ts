@@ -14,6 +14,13 @@
 export const SHARE_PARAM = "doc";
 
 /**
+ * Key for a plain-text link, e.g. `#code=posecode%20exercise…`. The document is
+ * only percent-encoded, so a person can read it and a language model without
+ * tools can write it. Base64 (`#doc=`) stays the compact default.
+ */
+export const PLAIN_PARAM = "code";
+
+/**
  * Upper bound on document length we'll put in a URL. Browsers and proxies vary,
  * but ~8k of source keeps the resulting link comfortably within safe limits.
  */
@@ -23,15 +30,19 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 /** Encode a `.posecode` document into a URL-safe token. Throws on invalid input. */
 export function encodePosecode(source: string): string {
+  assertLinkable("encodePosecode", source);
+  return bytesToBase64Url(utf8Encode(source));
+}
+
+function assertLinkable(caller: string, source: string): void {
   if (typeof source !== "string" || source.length === 0) {
-    throw new TypeError("encodePosecode: source must be a non-empty string");
+    throw new TypeError(`${caller}: source must be a non-empty string`);
   }
   if (source.length > MAX_SOURCE_LENGTH) {
     throw new RangeError(
-      `encodePosecode: document is ${source.length} chars, over the ${MAX_SOURCE_LENGTH} limit for a shareable link`,
+      `${caller}: document is ${source.length} chars, over the ${MAX_SOURCE_LENGTH} limit for a shareable link`,
     );
   }
-  return bytesToBase64Url(utf8Encode(source));
 }
 
 /** Decode a token back into the original document. Throws if it isn't valid. */
@@ -47,6 +58,30 @@ export function buildShareHash(source: string): string {
   return `#${SHARE_PARAM}=${encodePosecode(source)}`;
 }
 
+/** Characters encodeURIComponent keeps, but that break Markdown links and emphasis. */
+const MARKDOWN_UNSAFE = /[!'()*]/g;
+
+/** Build a readable `#code=` hash fragment (including the leading `#`). */
+export function buildPlainHash(source: string): string {
+  assertLinkable("buildPlainHash", source);
+  const encoded = encodeURIComponent(source).replace(
+    MARKDOWN_UNSAFE,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `#${PLAIN_PARAM}=${encoded}`;
+}
+
+/** Decode the value of a `#code=` link, or null when it holds no usable document. */
+function readPlainValue(value: string): string | null {
+  try {
+    const source = decodeURIComponent(value);
+    return source.trim() && source.length <= MAX_SOURCE_LENGTH ? source : null;
+  } catch {
+    // Malformed percent-escape: treat a hand-edited link as "no shared doc".
+    return null;
+  }
+}
+
 /**
  * Extract a shared document from a `location.hash`. This is the untrusted
  * boundary: a hand-edited or truncated link must degrade to "no shared doc"
@@ -55,6 +90,8 @@ export function buildShareHash(source: string): string {
 export function readShareHash(hash: string): string | null {
   if (typeof hash !== "string") return null;
   const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  const plainPrefix = `${PLAIN_PARAM}=`;
+  if (raw.startsWith(plainPrefix)) return readPlainValue(raw.slice(plainPrefix.length));
   const prefix = `${SHARE_PARAM}=`;
   if (!raw.startsWith(prefix)) return null;
   const token = raw.slice(prefix.length);

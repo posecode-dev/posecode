@@ -429,6 +429,16 @@ for VS Code, Cursor, Sublime Text, and Neovim instructions.
 
 ---
 
+## Use It With an LLM
+
+- **Any chat:** paste the [short prompt](https://www.posecode.org/prompt.txt) and ask for a movement.
+- **Coding agents:** use the MCP server below, or the agent skill in [`skills/posecode`](skills/posecode).
+- **Retrieval:** [`llms.txt`](https://www.posecode.org/llms.txt) and [`llms-full.txt`](https://www.posecode.org/llms-full.txt).
+
+The prompt lives in [`spec/llm-prompt.md`](spec/llm-prompt.md). The other files are generated from it.
+
+---
+
 ## MCP Server
 
 Posecode includes a Model Context Protocol server for AI agents.
@@ -470,6 +480,10 @@ Embed a Posecode player on a page:
 
 <posecode-player src="/movements/squat.posecode"></posecode-player>
 ```
+
+Docs and blogs can also render fenced ` ```posecode ` blocks, the way Mermaid does.
+Add `data-blocks` to the script tag; see
+[`packages/posecode-embed`](packages/posecode-embed) (0.7.0 or later).
 
 The player can be used in:
 

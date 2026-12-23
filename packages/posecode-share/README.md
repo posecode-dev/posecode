@@ -22,6 +22,12 @@ const link = `https://posecode.org/play${hash}`;
 const source = readShareHash(window.location.hash);
 ```
 
+### Readable links
+
+`buildPlainHash(source)` returns `#code=<percent-encoded source>`. It is longer,
+but people can read it and a language model can write it without a base64 tool.
+`readShareHash` accepts both forms.
+
 ## License
 
 Apache-2.0

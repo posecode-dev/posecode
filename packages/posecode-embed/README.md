@@ -39,6 +39,36 @@ Replace `@latest` with an exact package version in production so a deployment
 always uses a known parser/render pair. A `src` URL can be relative or absolute;
 cross-origin movement files must be served with CORS permission.
 
+## Markdown and docs sites: ` ```posecode ` blocks
+
+Add `data-blocks` to the script tag, and every fenced `posecode` code block on
+the page becomes a live player, the way Mermaid renders its diagrams
+(`posecode-embed` 0.7.0 or later):
+
+```html
+<script src="https://unpkg.com/posecode-embed@latest/dist/posecode-embed.js" data-blocks></script>
+```
+
+````markdown
+```posecode
+posecode stretch "Overhead reach"
+  rig humanoid
+  pose start = standing
+  step "Reach up" 1.5s settle:
+    shoulders: flex 170
+    ground-lock: feet
+  step "Lower" 1.5s settle:
+    shoulders: flex 0
+    ground-lock: feet
+  repeat 3
+```
+````
+
+It works with the HTML that common Markdown tools emit
+(`<pre><code class="language-posecode">` and similar). A block that does not
+parse stays a normal code block. If your site swaps pages without a reload, call
+`Posecode.renderPosecodeBlocks()` after each change; pass an element to limit it.
+
 ## With a bundler
 
 ```bash

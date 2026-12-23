@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Posecode LLM Authoring Guide</title>
+    <title>Posecode Prompt for ChatGPT, Claude, and Other LLMs</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="description" content="An optional LLM authoring guide with syntax, joints, phases, and worked examples for producing .posecode documents that the playground can validate." />
+    <meta name="description" content="Copy one short prompt and an LLM can write 3D human movement as Posecode text. The full authoring guide covers joints, contacts, timing, and worked examples." />
     <link rel="canonical" href="https://www.posecode.org/llm-guide.html" />
     <meta name="theme-color" content="#0b0c0d" />
-    <meta property="og:title" content="Posecode LLM Authoring Guide" />
-    <meta property="og:description" content="An optional LLM authoring guide with syntax, joints, phases, and worked examples for producing .posecode documents that the playground can validate." />
+    <meta property="og:title" content="Posecode Prompt for ChatGPT, Claude, and Other LLMs" />
+    <meta property="og:description" content="Copy one short prompt and an LLM can write 3D human movement as Posecode text. The full authoring guide covers joints, contacts, timing, and worked examples." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.posecode.org/llm-guide.html" />
     <meta property="og:site_name" content="Posecode" />
@@ -80,6 +80,12 @@ background:var(--panel)}
 .steps .step-name{font-weight:700;color:var(--text);display:block;margin-bottom:4px}
 .steps .step-cue{color:var(--text-2);font-size:13.5px}
 .steps .step-dur{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px}
+.steps .step-targets{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px}
+.poster{display:block;margin:0 0 22px}
+.poster img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--border)}
+pre.prompt{max-height:420px;white-space:pre-wrap}
+button.btn{border:0;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:36px}
 .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip-list a{font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--panel-2);
 border:1px solid var(--border-2);border-radius:999px;padding:5px 12px}
@@ -120,7 +126,77 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
     </header>
     <main class="wrap">
       <p class="eyebrow">Optional LLM authoring</p>
-<h1>Posecode LLM authoring guide</h1>
+<h1>Teach an LLM to write movement</h1>
+<p>Paste this short prompt into ChatGPT, Claude, or another assistant, then ask for a movement.
+  It is also available as <a href="/prompt.txt">plain text</a>. Coding agents can use the
+  <a href="https://github.com/posecode-dev/posecode/tree/main/packages/posecode-mcp">MCP server</a> instead.</p>
+<p><button class="btn" type="button" id="copy-prompt">Copy the short prompt</button></p>
+<pre class="code-block prompt" id="short-prompt"><code>You can show human movement as an animated 3D figure by writing **Posecode**, a small text language (think Mermaid, but for one person's movement). Use it when someone asks to see an exercise, stretch, posture, dance step, or similar movement.
+
+Answer with one fenced `posecode` block, then a playground link that opens it.
+
+```posecode
+posecode exercise &quot;Body-weight squat&quot;
+  rig humanoid
+  pose start = standing
+
+  step &quot;Descend&quot; 1.6s settle:
+    hips: flex 80
+    knees: flex 95
+    pelvis: hinge 25
+    shoulders: flex 70
+    ground-lock: feet
+    cue &quot;Hips back and down over planted feet&quot;
+
+  step &quot;Drive up&quot; 1.2s drive:
+    hips: flex 0
+    knees: flex 0
+    pelvis: hinge 0
+    shoulders: flex 0
+    ground-lock: feet
+    cue &quot;Straighten the hips and knees&quot;
+
+  repeat 8
+```
+
+Rules:
+
+- Header: `posecode &lt;kind&gt; &quot;Name&quot;`. Kinds: `exercise`, `stretch`, `posture`. Then `rig humanoid`, one `pose start`, one or more steps, and `repeat &lt;count&gt;`.
+- Start poses: `neutral`, `standing`, `first-position`, `plank`, `supine`, `prone`, `seated`.
+- Step: `step &quot;Phase&quot; &lt;seconds&gt;s &lt;mode&gt;:`. Modes: `settle` (arrive and rest), `drive` (push off), `flow` (pass through), `snap` (strike), `linear` (hold still).
+- Angles are absolute targets in degrees at the end of the step, never negative and without a unit. Joints you leave out keep their last angle. Return joints to `0` to recover.
+- Joints and actions (use the plural for both sides, or `knee_left` / `knee_right` for one):
+  - `shoulders`, `hips`: `flex` `extend` `abduct` `adduct` `rotate-in` `rotate-out`
+  - `elbows`: `flex` `extend` `supinate` `pronate`
+  - `wrists`: `flex` `extend` `abduct` `adduct`
+  - `knees`, `fingers`: `flex` `extend`
+  - `ankles`: `dorsiflex` `plantarflex`
+  - `pelvis`: `hinge` (bend forward at the hips with a flat back)
+  - `spine`, `neck`, `head`: `flex` `extend` `abduct` `adduct` `twist-left` `twist-right`
+  - `chest`: `flex` `extend` `twist-left` `twist-right`
+- Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
+- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`.
+- `cue` is display text only. It never moves the figure.
+- Not supported: jumps with free flight, two people, arbitrary equipment, facial expression, exact sign language. Say so instead of faking it.
+
+Playground link: `https://www.posecode.org/play#code=` followed by the document encoded as in JavaScript's `encodeURIComponent` (space `%20`, new line `%0A`, quote `%22`). If you cannot encode it reliably, link to `https://www.posecode.org/play` and ask the person to paste the block there.
+
+A valid document is an illustration, not medical or coaching advice.
+
+Full guide: https://www.posecode.org/llm-guide.html</code></pre>
+<script>
+  document.getElementById("copy-prompt").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const text = document.getElementById("short-prompt").textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Copy failed. Select the text below.";
+    }
+  });
+</script>
+<h2>Posecode LLM authoring guide</h2>
 <p>Use this optional guide when you want ChatGPT, Claude, or another model to draft a movement. Paste the prompt below, ask for a movement (&quot;write a squat&quot;, &quot;show a hamstring stretch&quot;), then inspect the reply in the Posecode playground.</p>
 <p>This is the task-oriented, pasteable authoring guide. The <a href="./SPEC.md">normative Posecode Protocol Specification</a> (or on the web at <a href="https://posecode.org/spec.html" target="_blank" rel="noopener">posecode.org/spec.html</a>) is the normative language and IR contract. This guide stays self-contained so a model does not need to follow a link, but the normative specification wins if the two ever disagree.</p>
 <hr>

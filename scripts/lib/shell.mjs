@@ -73,6 +73,12 @@ background:var(--panel)}
 .steps .step-name{font-weight:700;color:var(--text);display:block;margin-bottom:4px}
 .steps .step-cue{color:var(--text-2);font-size:13.5px}
 .steps .step-dur{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px}
+.steps .step-targets{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px}
+.poster{display:block;margin:0 0 22px}
+.poster img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--border)}
+pre.prompt{max-height:420px;white-space:pre-wrap}
+button.btn{border:0;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:36px}
 .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip-list a{font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--panel-2);
 border:1px solid var(--border-2);border-radius:999px;padding:5px 12px}
@@ -90,7 +96,7 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
 @media(max-width:600px){.wrap{padding:0 18px}}
 `;
 
-export function pageShell({ title, description, canonicalPath, jsonLd, bodyHtml, ogImage = true }) {
+export function pageShell({ title, description, canonicalPath, jsonLd, bodyHtml, image = "/og.png" }) {
   const canonical = `${SITE}${canonicalPath}`;
   // JSON.stringify already produces valid JSON; only guard against a literal
   // "</script" inside string data (e.g. a cue) prematurely closing the tag.
@@ -99,9 +105,8 @@ export function pageShell({ title, description, canonicalPath, jsonLd, bodyHtml,
     : "";
   const safeTitle = esc(title);
   const safeDesc = esc(description);
-  const og = ogImage
-    ? `<meta property="og:image" content="${SITE}/og.png" />\n    <meta name="twitter:image" content="${SITE}/og.png" />`
-    : "";
+  const og = `<meta property="og:image" content="${SITE}${image}" />
+    <meta name="twitter:image" content="${SITE}${image}" />`;
   return `<!doctype html>
 <html lang="en">
   <head>

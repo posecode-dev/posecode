@@ -1,0 +1,17 @@
+posecode exercise "Single-leg calf raise"
+  rig humanoid
+  pose start = standing
+
+  step "Rise" 1.1s settle:
+    ankle_right: plantarflex 40
+    knee_left: flex 60
+    pin: foot_right floor
+    cue "Balance on the right foot and rise onto the ball of the foot"
+
+  step "Lower" 1.3s settle:
+    ankle_right: plantarflex 0
+    knee_left: flex 60
+    pin: foot_right floor
+    cue "Lower the right heel slowly under control"
+
+  repeat 10

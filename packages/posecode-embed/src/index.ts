@@ -14,6 +14,7 @@
 import { PosecodePlayerElement } from "./element.js";
 
 export { PosecodePlayerElement } from "./element.js";
+export { renderPosecodeBlocks } from "./blocks.js";
 export { parseOptions, DEFAULT_OPTIONS } from "./options.js";
 export type { PlayerOptions } from "./options.js";
 export { resolveSource } from "./source.js";

@@ -6,16 +6,16 @@
     <title>Dead bug 3D Animation &amp; Editable Source | Posecode</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="description" content="Dead bug rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level physiotherapy phases and live browser playback." />
+    <meta name="description" content="Dead bug as an editable 3D animation: 4 phases, right shoulder flex 150°, left shoulder flex 150°. Read the source, change it in the browser, or embed it." />
     <link rel="canonical" href="https://www.posecode.org/moves/dead-bug.html" />
     <meta name="theme-color" content="#0b0c0d" />
     <meta property="og:title" content="Dead bug 3D Animation &amp; Editable Source | Posecode" />
-    <meta property="og:description" content="Dead bug rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level physiotherapy phases and live browser playback." />
+    <meta property="og:description" content="Dead bug as an editable 3D animation: 4 phases, right shoulder flex 150°, left shoulder flex 150°. Read the source, change it in the browser, or embed it." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.posecode.org/moves/dead-bug.html" />
     <meta property="og:site_name" content="Posecode" />
-    <meta property="og:image" content="https://www.posecode.org/og.png" />
-    <meta name="twitter:image" content="https://www.posecode.org/og.png" />
+    <meta property="og:image" content="https://www.posecode.org/posters/dead-bug.jpg" />
+    <meta name="twitter:image" content="https://www.posecode.org/posters/dead-bug.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,6 +80,12 @@ background:var(--panel)}
 .steps .step-name{font-weight:700;color:var(--text);display:block;margin-bottom:4px}
 .steps .step-cue{color:var(--text-2);font-size:13.5px}
 .steps .step-dur{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px}
+.steps .step-targets{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px}
+.poster{display:block;margin:0 0 22px}
+.poster img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--border)}
+pre.prompt{max-height:420px;white-space:pre-wrap}
+button.btn{border:0;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:36px}
 .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip-list a{font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--panel-2);
 border:1px solid var(--border-2);border-radius:999px;padding:5px 12px}
@@ -97,7 +103,7 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
 @media(max-width:600px){.wrap{padding:0 18px}}
 </style>
     <link rel="stylesheet" href="/content-theme.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Dead bug: editable 3D animation and Posecode source","description":"Dead bug rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level physiotherapy phases and live browser playback."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://www.posecode.org/moves/dead-bug.html#article","headline":"Dead bug: editable 3D animation and Posecode source","description":"Dead bug as an editable 3D animation: 4 phases, right shoulder flex 150°, left shoulder flex 150°. Read the source, change it in the browser, or embed it.","url":"https://www.posecode.org/moves/dead-bug.html","image":"https://www.posecode.org/posters/dead-bug.jpg","author":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"publisher":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"mainEntity":{"@type":"SoftwareSourceCode","name":"dead-bug.posecode","programmingLanguage":"Posecode","codeSampleType":"full solution","url":"https://www.posecode.org/moves/dead-bug.posecode","license":"https://www.apache.org/licenses/LICENSE-2.0"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posecode","item":"https://www.posecode.org/"},{"@type":"ListItem","position":2,"name":"Movement library","item":"https://www.posecode.org/moves/"},{"@type":"ListItem","position":3,"name":"Dead bug","item":"https://www.posecode.org/moves/dead-bug.html"}]}]}</script>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -124,41 +130,40 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
       <h1>Dead bug</h1>
       <p class="meta-line"><b>Target</b> Abdominals &nbsp;·&nbsp; <b>Equipment</b> Body weight
         &nbsp;·&nbsp; <b>Level</b> Beginner &nbsp;·&nbsp; <b>Reps</b> 4</p>
-      <p>Dead bug is a beginner-level physiotherapy movement targeting the
-        abdominals, written in <a href="/">Posecode</a>, an open-source,
-        inspectable movement format for animation tools, LLMs, and web products.
-        Authored joint targets and reach-IK solves are constrained to Posecode's configured
-        per-axis bounds. Those bounds constrain the visualization, but they do not certify
-        that a complete movement is safe or clinically correct.
-        This page documents a code example; it is not exercise instruction.</p>
-
+      <p>This Dead bug animation has 4 phases and takes 4.4 seconds per repetition. Its largest joint targets are right shoulder flex 150°, left shoulder flex 150°, shoulders flex 90°. You can read, change, and reuse all of it: the
+        whole movement is the short <a href="/">Posecode</a> text below.</p>
+      <a class="poster" href="/play/dead-bug"><img src="/posters/dead-bug.jpg" width="1200" height="630" alt="3D figure in the Dead bug key pose, rendered from Posecode" /></a>
       <a class="btn" href="/play/dead-bug">▶ Open Dead bug in the playground →</a>
 
       <h2>Movement phases</h2>
-      <p>Phase cues are display-only coaching text. The executable joint and
-        contact directives in the source below determine the animation.</p>
+      <p>Phase cues are display-only coaching text. The joint targets and contacts under each
+        cue are what moves the figure.</p>
       <ol class="steps">
 <li>
           <span class="step-name">Set<span class="step-dur">1s · flow</span></span>
           <span class="step-cue">Arms reach to the ceiling, knees stacked over the hips</span>
+          <span class="step-targets">shoulders flex 90° · hips flex 90° · knees flex 90°<br>ground-lock: back</span>
         </li>
 <li>
           <span class="step-name">Extend right arm &amp; left leg<span class="step-dur">1.2s · flow</span></span>
           <span class="step-cue">Lower the right arm overhead and the left leg toward the floor</span>
+          <span class="step-targets">right shoulder flex 150° · left hip flex 20° · left knee flex 5°<br>ground-lock: back</span>
         </li>
 <li>
           <span class="step-name">Switch<span class="step-dur">1.2s · flow</span></span>
           <span class="step-cue">Return and switch: left arm and right leg reach out</span>
+          <span class="step-targets">right shoulder flex 90° · left hip flex 90° · left knee flex 90° · left shoulder flex 150° · right hip flex 20° · right knee flex 5°<br>ground-lock: back</span>
         </li>
 <li>
           <span class="step-name">Return<span class="step-dur">1s · settle</span></span>
           <span class="step-cue">Bring everything back to the start position</span>
+          <span class="step-targets">left shoulder flex 90° · right hip flex 90° · right knee flex 90°<br>ground-lock: back</span>
         </li>
       </ol>
 
       <h2>The .posecode source</h2>
-      <p>This is the exact text used by the linked playground animation: phases and joint
-        angles, not 3D transforms.</p>
+      <p>This is the exact text the playground animates. <a href="/moves/dead-bug.posecode">Get the raw file</a>,
+        or give it to an LLM with the <a href="/llm-guide.html">authoring guide</a> and ask for a change.</p>
       <pre class="code-block"><code>posecode exercise &quot;Dead bug&quot;
   rig humanoid
   pose start = supine
@@ -197,8 +202,16 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
   repeat 4
 </code></pre>
 
-      <h2>More physiotherapy movements</h2>
-         <div class="chip-list"><a href="/moves/good-morning.html">Good morning (hinge)</a><a href="/moves/heel-raises.html">Heel raises</a><a href="/moves/hamstring-curl.html">Standing hamstring curl</a><a href="/moves/hip-abduction.html">Standing hip abduction</a><a href="/moves/neck.html">Neck rotation</a></div>
+      <h2>Put this animation on your site</h2>
+      <p>Paste these two lines into any HTML page. The player is AGPL-3.0, with a
+        <a href="/for-products">commercial option</a>.</p>
+      <pre class="code-block"><code>&lt;script src=&quot;https://unpkg.com/posecode-embed/dist/posecode-embed.js&quot;&gt;&lt;/script&gt;
+&lt;posecode-player src=&quot;https://www.posecode.org/moves/dead-bug.posecode&quot;&gt;&lt;/posecode-player&gt;</code></pre>
+
+      <h2>Related movements</h2>
+         <div class="chip-list"><a href="/moves/good-morning.html">Good morning (hinge)</a><a href="/moves/heel-raises.html">Heel raises</a><a href="/moves/hamstring-curl.html">Standing hamstring curl</a><a href="/moves/hip-abduction.html">Standing hip abduction</a><a href="/moves/neck.html">Neck rotation</a><a href="/moves/plank-hold.html">Plank hold</a></div>
+      <p class="note">This page documents a code example; it is not exercise instruction. Joint bounds
+        constrain the figure. They do not certify that a movement is safe or clinically correct.</p>
     </main>
     <footer class="site-footer">
       <div class="wrap">

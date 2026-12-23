@@ -13,6 +13,7 @@
       "default": "./dist/index.js"
     }
   },
+  "homepage": "https://www.posecode.org/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/posecode-dev/posecode.git",
@@ -23,7 +24,8 @@
     "share",
     "url-encoding",
     "permalink",
-    "kinematics"
+    "kinematics",
+    "human-motion"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

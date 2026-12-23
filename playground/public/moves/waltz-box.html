@@ -6,16 +6,16 @@
     <title>Waltz box step 3D Animation &amp; Editable Source | Posecode</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="description" content="Waltz box step rendered as an editable 3D animation from inspectable Posecode source, with 6 beginner-level dance phases and live browser playback." />
+    <meta name="description" content="Waltz box step as an editable 3D animation: 6 phases, shoulders abduct 55°, right hip flex 24°. Read the source, change it in the browser, or embed it." />
     <link rel="canonical" href="https://www.posecode.org/moves/waltz-box.html" />
     <meta name="theme-color" content="#0b0c0d" />
     <meta property="og:title" content="Waltz box step 3D Animation &amp; Editable Source | Posecode" />
-    <meta property="og:description" content="Waltz box step rendered as an editable 3D animation from inspectable Posecode source, with 6 beginner-level dance phases and live browser playback." />
+    <meta property="og:description" content="Waltz box step as an editable 3D animation: 6 phases, shoulders abduct 55°, right hip flex 24°. Read the source, change it in the browser, or embed it." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.posecode.org/moves/waltz-box.html" />
     <meta property="og:site_name" content="Posecode" />
-    <meta property="og:image" content="https://www.posecode.org/og.png" />
-    <meta name="twitter:image" content="https://www.posecode.org/og.png" />
+    <meta property="og:image" content="https://www.posecode.org/posters/waltz-box.jpg" />
+    <meta name="twitter:image" content="https://www.posecode.org/posters/waltz-box.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,6 +80,12 @@ background:var(--panel)}
 .steps .step-name{font-weight:700;color:var(--text);display:block;margin-bottom:4px}
 .steps .step-cue{color:var(--text-2);font-size:13.5px}
 .steps .step-dur{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px}
+.steps .step-targets{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px}
+.poster{display:block;margin:0 0 22px}
+.poster img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--border)}
+pre.prompt{max-height:420px;white-space:pre-wrap}
+button.btn{border:0;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:36px}
 .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip-list a{font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--panel-2);
 border:1px solid var(--border-2);border-radius:999px;padding:5px 12px}
@@ -97,7 +103,7 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
 @media(max-width:600px){.wrap{padding:0 18px}}
 </style>
     <link rel="stylesheet" href="/content-theme.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Waltz box step: editable 3D animation and Posecode source","description":"Waltz box step rendered as an editable 3D animation from inspectable Posecode source, with 6 beginner-level dance phases and live browser playback."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://www.posecode.org/moves/waltz-box.html#article","headline":"Waltz box step: editable 3D animation and Posecode source","description":"Waltz box step as an editable 3D animation: 6 phases, shoulders abduct 55°, right hip flex 24°. Read the source, change it in the browser, or embed it.","url":"https://www.posecode.org/moves/waltz-box.html","image":"https://www.posecode.org/posters/waltz-box.jpg","author":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"publisher":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"mainEntity":{"@type":"SoftwareSourceCode","name":"waltz-box.posecode","programmingLanguage":"Posecode","codeSampleType":"full solution","url":"https://www.posecode.org/moves/waltz-box.posecode","license":"https://www.apache.org/licenses/LICENSE-2.0"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posecode","item":"https://www.posecode.org/"},{"@type":"ListItem","position":2,"name":"Movement library","item":"https://www.posecode.org/moves/"},{"@type":"ListItem","position":3,"name":"Waltz box step","item":"https://www.posecode.org/moves/waltz-box.html"}]}]}</script>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -124,49 +130,50 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
       <h1>Waltz box step</h1>
       <p class="meta-line"><b>Target</b> Full body &nbsp;·&nbsp; <b>Equipment</b> Body weight
         &nbsp;·&nbsp; <b>Level</b> Beginner &nbsp;·&nbsp; <b>Reps</b> 3</p>
-      <p>Waltz box step is a beginner-level dance movement targeting the
-        full body, written in <a href="/">Posecode</a>, an open-source,
-        inspectable movement format for animation tools, LLMs, and web products.
-        Authored joint targets and reach-IK solves are constrained to Posecode's configured
-        per-axis bounds. Those bounds constrain the visualization, but they do not certify
-        that a complete movement is safe or clinically correct.
-        This page documents a code example; it is not exercise instruction.</p>
-
+      <p>This Waltz box step animation has 6 phases and takes 5.9 seconds per repetition. Its largest joint targets are shoulders abduct 55°, right hip flex 24°, right knee flex 24°. You can read, change, and reuse all of it: the
+        whole movement is the short <a href="/">Posecode</a> text below.</p>
+      <a class="poster" href="/play/waltz-box"><img src="/posters/waltz-box.jpg" width="1200" height="630" alt="3D figure in the Waltz box step key pose, rendered from Posecode" /></a>
       <a class="btn" href="/play/waltz-box">▶ Open Waltz box step in the playground →</a>
 
       <h2>Movement phases</h2>
-      <p>Phase cues are display-only coaching text. The executable joint and
-        contact directives in the source below determine the animation.</p>
+      <p>Phase cues are display-only coaching text. The joint targets and contacts under each
+        cue are what moves the figure.</p>
       <ol class="steps">
 <li>
           <span class="step-name">1 - right foot forward<span class="step-dur">0.95s · flow</span></span>
           <span class="step-cue">Step forward onto the right foot and begin the waltz rise</span>
+          <span class="step-targets">right hip flex 24° · right knee flex 24° · right ankle plantarflex 18° · shoulders abduct 55° · elbows flex 20°<br>pin: foot_left floor</span>
         </li>
 <li>
           <span class="step-name">2 - left foot side<span class="step-dur">0.95s · flow</span></span>
           <span class="step-cue">Step left to the side and continue rising through count two</span>
+          <span class="step-targets">right hip flex 0° · right knee flex 0° · right ankle plantarflex 0° · left hip abduct 22° · left knee flex 16° · ankles plantarflex 22°<br>pin: foot_right floor</span>
         </li>
 <li>
           <span class="step-name">3 - close and lower<span class="step-dur">1.05s · flow</span></span>
           <span class="step-cue">Close the right foot to the left and lower softly through count three</span>
+          <span class="step-targets">left hip abduct 0° · left knee flex 0° · ankles plantarflex 0°<br>reach: foot_left floor · reach: foot_right floor</span>
         </li>
 <li>
           <span class="step-name">4 - left foot back<span class="step-dur">0.95s · flow</span></span>
           <span class="step-cue">Step back onto the left foot and begin the second rise</span>
+          <span class="step-targets">left hip extend 18° · left knee flex 24° · left ankle plantarflex 18°<br>pin: foot_right floor</span>
         </li>
 <li>
           <span class="step-name">5 - right foot side<span class="step-dur">0.95s · flow</span></span>
           <span class="step-cue">Step right to the side, staying buoyant through count five</span>
+          <span class="step-targets">left hip extend 0° · left knee flex 0° · left ankle plantarflex 0° · right hip abduct 22° · right knee flex 16° · ankles plantarflex 22°<br>pin: foot_left floor</span>
         </li>
 <li>
           <span class="step-name">6 - close and lower<span class="step-dur">1.05s · settle</span></span>
           <span class="step-cue">Close the left foot and lower with control to complete the six-count box</span>
+          <span class="step-targets">right hip abduct 0° · right knee flex 0° · ankles plantarflex 0° · shoulders abduct 0° · elbows flex 0°<br>reach: foot_left floor · reach: foot_right floor</span>
         </li>
       </ol>
 
       <h2>The .posecode source</h2>
-      <p>This is the exact text used by the linked playground animation: phases and joint
-        angles, not 3D transforms.</p>
+      <p>This is the exact text the playground animates. <a href="/moves/waltz-box.posecode">Get the raw file</a>,
+        or give it to an LLM with the <a href="/llm-guide.html">authoring guide</a> and ask for a change.</p>
       <pre class="code-block"><code>posecode stretch &quot;Waltz box step&quot;
   rig humanoid
   pose start = standing
@@ -234,8 +241,16 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
   repeat 3
 </code></pre>
 
-      <h2>More dance movements</h2>
-         <div class="chip-list"><a href="/moves/box-step.html">Box step (travels)</a><a href="/moves/grapevine.html">Grapevine (travels)</a></div>
+      <h2>Put this animation on your site</h2>
+      <p>Paste these two lines into any HTML page. The player is AGPL-3.0, with a
+        <a href="/for-products">commercial option</a>.</p>
+      <pre class="code-block"><code>&lt;script src=&quot;https://unpkg.com/posecode-embed/dist/posecode-embed.js&quot;&gt;&lt;/script&gt;
+&lt;posecode-player src=&quot;https://www.posecode.org/moves/waltz-box.posecode&quot;&gt;&lt;/posecode-player&gt;</code></pre>
+
+      <h2>Related movements</h2>
+         <div class="chip-list"><a href="/moves/box-step.html">Box step (travels)</a><a href="/moves/grapevine.html">Grapevine (travels)</a><a href="/moves/superhero-landing.html">Superhero three-point landing</a><a href="/moves/jumping-jacks.html">Jumping jacks</a><a href="/moves/jab-cross.html">Jab-cross</a><a href="/moves/high-knee-march.html">High-knee march</a></div>
+      <p class="note">This page documents a code example; it is not exercise instruction. Joint bounds
+        constrain the figure. They do not certify that a movement is safe or clinically correct.</p>
     </main>
     <footer class="site-footer">
       <div class="wrap">

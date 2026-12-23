@@ -1,25 +1,129 @@
 # Posecode
 
-> Posecode is an open-source text-to-motion language with an Apache-2.0 specification and parser plus an AGPL-3.0 product layer. It is a small, Mermaid-style protocol that LLMs can write to describe single-person movement. A TypeScript parser validates a closed vocabulary and constrains joint targets to configured ranges of motion; a Three.js renderer then animates the result locally in the browser without generative-motion inference.
+> Posecode is an open-source text language for human movement: Mermaid, but for a moving 3D person. A short document lists phases, joint angles, timing, and contacts. A parser validates it, and a Three.js renderer animates it in the browser. People, tools, and LLMs can write it.
 
-Key facts:
-- A model writes phases and joint angles ("knees: flex 95"), not 3D transforms.
-- Authored and IK-generated joint angles are constrained to configured range-of-motion limits; this is not a guarantee that a whole movement is safe or accurate.
-- Rendering combines client-side forward kinematics, contact constraints, and inverse kinematics.
-- The authoring guide gives an LLM the closed vocabulary, contact rules, and self-checks needed to produce documents that the parser can validate.
+- A document says `knees: flex 95`, not 3D transforms, so the motion stays readable and editable.
+- The same document always gives the same motion. Rendering needs no AI model and no motion-generation inference.
+- Joint angles are constrained to configured range-of-motion limits. This does not make a movement safe or accurate.
+- The specification and parser use Apache-2.0. The renderer, embed, MCP server, and playground use AGPL-3.0.
+
+## How to write Posecode
+
+You can show human movement as an animated 3D figure by writing **Posecode**, a small text language (think Mermaid, but for one person's movement). Use it when someone asks to see an exercise, stretch, posture, dance step, or similar movement.
+
+Answer with one fenced `posecode` block, then a playground link that opens it.
+
+```posecode
+posecode exercise "Body-weight squat"
+  rig humanoid
+  pose start = standing
+
+  step "Descend" 1.6s settle:
+    hips: flex 80
+    knees: flex 95
+    pelvis: hinge 25
+    shoulders: flex 70
+    ground-lock: feet
+    cue "Hips back and down over planted feet"
+
+  step "Drive up" 1.2s drive:
+    hips: flex 0
+    knees: flex 0
+    pelvis: hinge 0
+    shoulders: flex 0
+    ground-lock: feet
+    cue "Straighten the hips and knees"
+
+  repeat 8
+```
+
+Rules:
+
+- Header: `posecode <kind> "Name"`. Kinds: `exercise`, `stretch`, `posture`. Then `rig humanoid`, one `pose start`, one or more steps, and `repeat <count>`.
+- Start poses: `neutral`, `standing`, `first-position`, `plank`, `supine`, `prone`, `seated`.
+- Step: `step "Phase" <seconds>s <mode>:`. Modes: `settle` (arrive and rest), `drive` (push off), `flow` (pass through), `snap` (strike), `linear` (hold still).
+- Angles are absolute targets in degrees at the end of the step, never negative and without a unit. Joints you leave out keep their last angle. Return joints to `0` to recover.
+- Joints and actions (use the plural for both sides, or `knee_left` / `knee_right` for one):
+  - `shoulders`, `hips`: `flex` `extend` `abduct` `adduct` `rotate-in` `rotate-out`
+  - `elbows`: `flex` `extend` `supinate` `pronate`
+  - `wrists`: `flex` `extend` `abduct` `adduct`
+  - `knees`, `fingers`: `flex` `extend`
+  - `ankles`: `dorsiflex` `plantarflex`
+  - `pelvis`: `hinge` (bend forward at the hips with a flat back)
+  - `spine`, `neck`, `head`: `flex` `extend` `abduct` `adduct` `twist-left` `twist-right`
+  - `chest`: `flex` `extend` `twist-left` `twist-right`
+- Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
+- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`.
+- `cue` is display text only. It never moves the figure.
+- Not supported: jumps with free flight, two people, arbitrary equipment, facial expression, exact sign language. Say so instead of faking it.
+
+Playground link: `https://www.posecode.org/play#code=` followed by the document encoded as in JavaScript's `encodeURIComponent` (space `%20`, new line `%0A`, quote `%22`). If you cannot encode it reliably, link to `https://www.posecode.org/play` and ask the person to paste the block there.
+
+A valid document is an illustration, not medical or coaching advice.
+
+Full guide: https://www.posecode.org/llm-guide.html
 
 ## Docs
 
-- [Language specification](https://github.com/posecode-dev/posecode/blob/main/spec/SPEC.md): full grammar, joints, and range-of-motion tables
-- [LLM authoring guide](https://github.com/posecode-dev/posecode/blob/main/spec/llm-authoring.md): the system prompt that teaches a model to write .posecode
-- [Example movements](https://github.com/posecode-dev/posecode/tree/main/spec/examples): 70+ .posecode documents across fitness, physiotherapy, dance, and more
+- [Short prompt](https://www.posecode.org/prompt.txt): the prompt above as plain text
+- [Everything in one file](https://www.posecode.org/llms-full.txt): full authoring guide and language specification
+- [LLM authoring guide](https://www.posecode.org/llm-guide.html): contacts, props, timing, and repair rules
+- [Language specification](https://www.posecode.org/spec.html): grammar, joints, and range-of-motion tables
 
 ## Tools
 
-- [Playground](https://www.posecode.org/play): live editor with a 3D viewer, movement library, and shareable links
-- [GitHub repository](https://github.com/posecode-dev/posecode): parser, renderer, share codec, embed web component, MCP server, and VS Code extension
-- [MCP server](https://github.com/posecode-dev/posecode/tree/main/packages/posecode-mcp): lets any AI agent validate a movement and get a render link
+- [Playground](https://www.posecode.org/play): live editor and 3D viewer. Open a document with `https://www.posecode.org/play#code=<percent-encoded source>`
+- [MCP server](https://github.com/posecode-dev/posecode/tree/main/packages/posecode-mcp): `npx -y posecode-mcp` lets an agent validate a movement and get a link
+- [Web component](https://github.com/posecode-dev/posecode/tree/main/packages/posecode-embed): `<posecode-player>` shows a movement on any page
+- [GitHub repository](https://github.com/posecode-dev/posecode): parser, renderer, share codec, MCP server, and VS Code extension
 
-## Optional
+## Example movements
 
-- [Landing page](https://www.posecode.org/): project overview and highlights
+Each link is the raw source of a validated movement. Start from the closest one.
+
+- [Body-weight squat](https://www.posecode.org/moves/squat.posecode): Fitness, quadriceps
+- [Superhero three-point landing](https://www.posecode.org/moves/superhero-landing.posecode): Performance, full body
+- [Deadlift](https://www.posecode.org/moves/deadlift.posecode): Fitness, hamstrings & glutes
+- [Front kick](https://www.posecode.org/moves/front-kick.posecode): Martial arts, hip flexors
+- [Good morning](https://www.posecode.org/moves/good-morning.posecode): Physiotherapy, hamstrings
+- [Chest opener](https://www.posecode.org/moves/chest-opener.posecode): Desk & posture, pectorals
+- [Plank hold](https://www.posecode.org/moves/plank-hold.posecode): Fitness, abdominals
+- [Crunch](https://www.posecode.org/moves/crunch.posecode): Fitness, abdominals
+- [Lying leg raise](https://www.posecode.org/moves/supine-leg-raise.posecode): Fitness, abdominals
+- [Forward lunge](https://www.posecode.org/moves/forward-lunge.posecode): Fitness, quadriceps
+- [Single-leg calf raise](https://www.posecode.org/moves/calf-raise.posecode): Fitness, calves
+- [Jumping jacks](https://www.posecode.org/moves/jumping-jacks.posecode): Warm-up, full body
+- [Box step taps](https://www.posecode.org/moves/box-step-taps.posecode): Warm-up, hip flexors
+- [Step-up](https://www.posecode.org/moves/step-up.posecode): Functional, quadriceps
+- [Standing quad stretch](https://www.posecode.org/moves/quad-stretch.posecode): Mobility, quadriceps
+- [Hip flexion](https://www.posecode.org/moves/hip-flexion.posecode): Education, hip flexors
+- [Spine rotation](https://www.posecode.org/moves/spine-rotation.posecode): Education, obliques
+- [Heel raises](https://www.posecode.org/moves/heel-raises.posecode): Physiotherapy, calves
+- [Standing hamstring curl](https://www.posecode.org/moves/hamstring-curl.posecode): Physiotherapy, hamstrings
+- [Standing hip abduction](https://www.posecode.org/moves/hip-abduction.posecode): Physiotherapy, glutes
+- [Neck rotation](https://www.posecode.org/moves/neck.posecode): Physiotherapy, neck
+- [Desk posture reset](https://www.posecode.org/moves/posture.posecode): Desk & posture, spinal erectors
+- [Standing spinal twist](https://www.posecode.org/moves/twist.posecode): Desk & posture, obliques
+- [Neck side stretch](https://www.posecode.org/moves/neck-side-stretch.posecode): Desk & posture, neck
+- [Seated torso twist](https://www.posecode.org/moves/seated-torso-twist.posecode): Desk & posture, obliques
+- [Shoulder blade retractions](https://www.posecode.org/moves/shoulder-blade-retraction.posecode): Desk & posture, rhomboids
+- [Wrist & forearm rolls](https://www.posecode.org/moves/wrist-forearm-rolls.posecode): Desk & posture, forearm flexors
+- [Jab-cross](https://www.posecode.org/moves/jab-cross.posecode): Martial arts, shoulders
+- [Horse stance](https://www.posecode.org/moves/horse-stance.posecode): Martial arts, quadriceps
+- [Standing bow](https://www.posecode.org/moves/bow.posecode): Martial arts, hamstrings
+- [High-knee march](https://www.posecode.org/moves/high-knee-march.posecode): Warm-up, hip flexors
+- [Bent-over row](https://www.posecode.org/moves/bent-over-row.posecode): Fitness, lats
+- [Lateral raise](https://www.posecode.org/moves/lateral.posecode): Fitness, deltoids
+- [Standing roll-down](https://www.posecode.org/moves/fold.posecode): Mobility, spinal erectors
+- [Chair pose](https://www.posecode.org/moves/chair.posecode): Yoga, quadriceps
+- [Standing side bend](https://www.posecode.org/moves/sidebend.posecode): Yoga, obliques
+- [Dead bug](https://www.posecode.org/moves/dead-bug.posecode): Physiotherapy, abdominals
+- [Seated forward fold](https://www.posecode.org/moves/seated-forward-fold.posecode): Yoga, hamstrings
+- [Sit to stand](https://www.posecode.org/moves/sit-to-stand.posecode): Functional, quadriceps
+- [Box squat](https://www.posecode.org/moves/box-squat.posecode): Fitness, quadriceps
+- [Wall sit](https://www.posecode.org/moves/wall-sit.posecode): Fitness, quadriceps
+- [Box step](https://www.posecode.org/moves/box-step.posecode): Dance, full body
+- [Grapevine](https://www.posecode.org/moves/grapevine.posecode): Dance, full body
+- [Waltz box step](https://www.posecode.org/moves/waltz-box.posecode): Dance, full body
+- [Walk & turn](https://www.posecode.org/moves/walk-cycle.posecode): Locomotion, full body
+- [Quarter turns](https://www.posecode.org/moves/quarter-turns.posecode): Locomotion, full body

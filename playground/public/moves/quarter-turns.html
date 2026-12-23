@@ -6,16 +6,16 @@
     <title>Quarter turns 3D Animation &amp; Editable Source | Posecode</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="description" content="Quarter turns rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level locomotion phases and live browser playback." />
+    <meta name="description" content="Quarter turns as an editable 3D animation: 4 phases, shoulders abduct 30°, knees flex 20°. Read the source, change it in the browser, or embed it." />
     <link rel="canonical" href="https://www.posecode.org/moves/quarter-turns.html" />
     <meta name="theme-color" content="#0b0c0d" />
     <meta property="og:title" content="Quarter turns 3D Animation &amp; Editable Source | Posecode" />
-    <meta property="og:description" content="Quarter turns rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level locomotion phases and live browser playback." />
+    <meta property="og:description" content="Quarter turns as an editable 3D animation: 4 phases, shoulders abduct 30°, knees flex 20°. Read the source, change it in the browser, or embed it." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.posecode.org/moves/quarter-turns.html" />
     <meta property="og:site_name" content="Posecode" />
-    <meta property="og:image" content="https://www.posecode.org/og.png" />
-    <meta name="twitter:image" content="https://www.posecode.org/og.png" />
+    <meta property="og:image" content="https://www.posecode.org/posters/quarter-turns.jpg" />
+    <meta name="twitter:image" content="https://www.posecode.org/posters/quarter-turns.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,6 +80,12 @@ background:var(--panel)}
 .steps .step-name{font-weight:700;color:var(--text);display:block;margin-bottom:4px}
 .steps .step-cue{color:var(--text-2);font-size:13.5px}
 .steps .step-dur{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px}
+.steps .step-targets{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px}
+.poster{display:block;margin:0 0 22px}
+.poster img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--border)}
+pre.prompt{max-height:420px;white-space:pre-wrap}
+button.btn{border:0;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:36px}
 .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip-list a{font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--panel-2);
 border:1px solid var(--border-2);border-radius:999px;padding:5px 12px}
@@ -97,7 +103,7 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
 @media(max-width:600px){.wrap{padding:0 18px}}
 </style>
     <link rel="stylesheet" href="/content-theme.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Quarter turns: editable 3D animation and Posecode source","description":"Quarter turns rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level locomotion phases and live browser playback."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://www.posecode.org/moves/quarter-turns.html#article","headline":"Quarter turns: editable 3D animation and Posecode source","description":"Quarter turns as an editable 3D animation: 4 phases, shoulders abduct 30°, knees flex 20°. Read the source, change it in the browser, or embed it.","url":"https://www.posecode.org/moves/quarter-turns.html","image":"https://www.posecode.org/posters/quarter-turns.jpg","author":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"publisher":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"mainEntity":{"@type":"SoftwareSourceCode","name":"quarter-turns.posecode","programmingLanguage":"Posecode","codeSampleType":"full solution","url":"https://www.posecode.org/moves/quarter-turns.posecode","license":"https://www.apache.org/licenses/LICENSE-2.0"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posecode","item":"https://www.posecode.org/"},{"@type":"ListItem","position":2,"name":"Movement library","item":"https://www.posecode.org/moves/"},{"@type":"ListItem","position":3,"name":"Quarter turns","item":"https://www.posecode.org/moves/quarter-turns.html"}]}]}</script>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -124,41 +130,40 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
       <h1>Quarter turns</h1>
       <p class="meta-line"><b>Target</b> Full body &nbsp;·&nbsp; <b>Equipment</b> Body weight
         &nbsp;·&nbsp; <b>Level</b> Beginner &nbsp;·&nbsp; <b>Reps</b> 3</p>
-      <p>Quarter turns is a beginner-level locomotion movement targeting the
-        full body, written in <a href="/">Posecode</a>, an open-source,
-        inspectable movement format for animation tools, LLMs, and web products.
-        Authored joint targets and reach-IK solves are constrained to Posecode's configured
-        per-axis bounds. Those bounds constrain the visualization, but they do not certify
-        that a complete movement is safe or clinically correct.
-        This page documents a code example; it is not exercise instruction.</p>
-
+      <p>This Quarter turns animation has 4 phases and takes 4 seconds per repetition. Its largest joint targets are shoulders abduct 30°, knees flex 20°, ankles plantarflex 20°. You can read, change, and reuse all of it: the
+        whole movement is the short <a href="/">Posecode</a> text below.</p>
+      <a class="poster" href="/play/quarter-turns"><img src="/posters/quarter-turns.jpg" width="1200" height="630" alt="3D figure in the Quarter turns key pose, rendered from Posecode" /></a>
       <a class="btn" href="/play/quarter-turns">▶ Open Quarter turns in the playground →</a>
 
       <h2>Movement phases</h2>
-      <p>Phase cues are display-only coaching text. The executable joint and
-        contact directives in the source below determine the animation.</p>
+      <p>Phase cues are display-only coaching text. The joint targets and contacts under each
+        cue are what moves the figure.</p>
       <ol class="steps">
 <li>
           <span class="step-name">Face right<span class="step-dur">1s · flow</span></span>
           <span class="step-cue">Small dip and pivot a quarter-turn to the right</span>
+          <span class="step-targets">hips flex 12° · knees flex 20° · ankles plantarflex 20° · shoulders abduct 30°<br>reach: foot_left floor · reach: foot_right floor</span>
         </li>
 <li>
           <span class="step-name">Face back<span class="step-dur">1s · flow</span></span>
           <span class="step-cue">Rise, then pivot another quarter-turn to face the back</span>
+          <span class="step-targets">knees flex 0° · hips flex 0° · ankles plantarflex 0° · shoulders abduct 0°<br>reach: foot_left floor · reach: foot_right floor</span>
         </li>
 <li>
           <span class="step-name">Face left<span class="step-dur">1s · flow</span></span>
           <span class="step-cue">Dip and pivot again to face the far side</span>
+          <span class="step-targets">hips flex 12° · knees flex 20° · ankles plantarflex 20° · shoulders abduct 30°<br>reach: foot_left floor · reach: foot_right floor</span>
         </li>
 <li>
           <span class="step-name">Face front<span class="step-dur">1s · settle</span></span>
           <span class="step-cue">Rise and complete the circle, back to front</span>
+          <span class="step-targets">knees flex 0° · hips flex 0° · ankles plantarflex 0° · shoulders abduct 0°<br>reach: foot_left floor · reach: foot_right floor</span>
         </li>
       </ol>
 
       <h2>The .posecode source</h2>
-      <p>This is the exact text used by the linked playground animation: phases and joint
-        angles, not 3D transforms.</p>
+      <p>This is the exact text the playground animates. <a href="/moves/quarter-turns.posecode">Get the raw file</a>,
+        or give it to an LLM with the <a href="/llm-guide.html">authoring guide</a> and ask for a change.</p>
       <pre class="code-block"><code>posecode posture &quot;Quarter turns&quot;
   rig humanoid
   pose start = standing
@@ -206,8 +211,16 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
   repeat 3
 </code></pre>
 
-      <h2>More locomotion movements</h2>
-         <div class="chip-list"><a href="/moves/walk-cycle.html">Walk &amp; turn</a></div>
+      <h2>Put this animation on your site</h2>
+      <p>Paste these two lines into any HTML page. The player is AGPL-3.0, with a
+        <a href="/for-products">commercial option</a>.</p>
+      <pre class="code-block"><code>&lt;script src=&quot;https://unpkg.com/posecode-embed/dist/posecode-embed.js&quot;&gt;&lt;/script&gt;
+&lt;posecode-player src=&quot;https://www.posecode.org/moves/quarter-turns.posecode&quot;&gt;&lt;/posecode-player&gt;</code></pre>
+
+      <h2>Related movements</h2>
+         <div class="chip-list"><a href="/moves/walk-cycle.html">Walk &amp; turn</a><a href="/moves/superhero-landing.html">Superhero three-point landing</a><a href="/moves/jumping-jacks.html">Jumping jacks</a><a href="/moves/jab-cross.html">Jab-cross</a><a href="/moves/high-knee-march.html">High-knee march</a><a href="/moves/box-step.html">Box step (travels)</a></div>
+      <p class="note">This page documents a code example; it is not exercise instruction. Joint bounds
+        constrain the figure. They do not certify that a movement is safe or clinically correct.</p>
     </main>
     <footer class="site-footer">
       <div class="wrap">

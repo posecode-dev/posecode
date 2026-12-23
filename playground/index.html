@@ -116,6 +116,30 @@
                   "@type": "Answer",
                   "text": "Yes. Posecode is open source. The specification and core tooling use Apache-2.0; the product-facing renderer, embed, MCP server, eval harness, and playground use AGPL-3.0. A separate commercial agreement is available for closed-source use of AGPL components."
                 }
+              },
+              {
+                "@type": "Question",
+                "name": "Is there a Mermaid for human movement?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Posecode does for movement what Mermaid does for diagrams: you write a short text document, and the browser renders it as an animated 3D figure. The document lists phases, joint angles, timing, and contacts, so you can read it, edit it, and keep it in version control."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I make a 3D exercise animation with ChatGPT or Claude?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Copy the short Posecode prompt from the LLM authoring page into the chat and ask for a movement, for example a squat. Paste the text it writes into the Posecode playground to see it move, then change any angle or duration. Agents that support MCP can use the posecode-mcp server to validate the movement and get a link."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I put a 3D movement on my website?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Load the posecode-embed script and add a posecode-player element with the movement as inline text or as a link to a .posecode file. Every page in the movement library shows the two lines to copy."
+                }
               }
             ]
           }
@@ -322,6 +346,46 @@
             <h3>Embed + LLM tools <span>→</span></h3>
             <p>Add inspectable movement to a web product or workflow.</p>
           </a>
+        </div>
+      </section>
+
+      <section id="faq" class="faq">
+        <header class="section-head reveal">
+          <p class="eyebrow">Questions</p>
+          <h2>What people ask first.</h2>
+        </header>
+        <div class="faq-list reveal">
+          <details open>
+            <summary>What is Posecode?</summary>
+            <p>Posecode is an open-source, inspectable movement format. A document describes phases, joint targets, timing, and contacts; tools can validate, edit, diff, and render the same movement.</p>
+            <p><a href="/spec.html">Read the format&nbsp;→</a></p>
+          </details>
+          <details>
+            <summary>Is there a Mermaid for human movement?</summary>
+            <p>Yes. Posecode does for movement what Mermaid does for diagrams: you write a short text document, and the browser renders it as an animated 3D figure. The document lists phases, joint angles, timing, and contacts, so you can read it, edit it, and keep it in version control.</p>
+          </details>
+          <details>
+            <summary>How do I make a 3D exercise animation with ChatGPT or Claude?</summary>
+            <p>Copy the short Posecode prompt from the LLM authoring page into the chat and ask for a movement, for example a squat. Paste the text it writes into the Posecode playground to see it move, then change any angle or duration. Agents that support MCP can use the posecode-mcp server to validate the movement and get a link.</p>
+            <p><a href="/llm-guide.html">Get the prompt&nbsp;→</a></p>
+          </details>
+          <details>
+            <summary>How do I put a 3D movement on my website?</summary>
+            <p>Load the posecode-embed script and add a posecode-player element with the movement as inline text or as a link to a .posecode file. Every page in the movement library shows the two lines to copy.</p>
+            <p><a href="/moves/">Pick a movement&nbsp;→</a></p>
+          </details>
+          <details>
+            <summary>Does Posecode require an AI model?</summary>
+            <p>No. Posecode documents can be written by hand, produced by an animation tool, or drafted by an LLM. Parsing, validation, editing, and rendering are deterministic and do not require an AI model.</p>
+          </details>
+          <details>
+            <summary>Does Posecode guarantee a movement is safe?</summary>
+            <p>No. Posecode constrains authored and IK-generated joint targets to configured reference ranges and reports unresolved reach targets. A simplified rig cannot certify that a whole movement is safe, accurate, or appropriate for a person. It is not medical advice.</p>
+          </details>
+          <details>
+            <summary>Is Posecode free to use?</summary>
+            <p>Yes. Posecode is open source. The specification and core tooling use Apache-2.0; the product-facing renderer, embed, MCP server, eval harness, and playground use AGPL-3.0. A separate commercial agreement is available for closed-source use of AGPL components.</p>
+          </details>
         </div>
       </section>
 

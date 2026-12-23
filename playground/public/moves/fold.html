@@ -6,16 +6,16 @@
     <title>Standing roll-down 3D Animation &amp; Editable Source | Posecode</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="description" content="Standing roll-down rendered as an editable 3D animation from inspectable Posecode source, with 2 beginner-level mobility phases and live browser playback." />
+    <meta name="description" content="Standing roll-down as an editable 3D animation: 2 phases, shoulders flex 95°, spine flex 45°. Read the source, change it in the browser, or embed it." />
     <link rel="canonical" href="https://www.posecode.org/moves/fold.html" />
     <meta name="theme-color" content="#0b0c0d" />
     <meta property="og:title" content="Standing roll-down 3D Animation &amp; Editable Source | Posecode" />
-    <meta property="og:description" content="Standing roll-down rendered as an editable 3D animation from inspectable Posecode source, with 2 beginner-level mobility phases and live browser playback." />
+    <meta property="og:description" content="Standing roll-down as an editable 3D animation: 2 phases, shoulders flex 95°, spine flex 45°. Read the source, change it in the browser, or embed it." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.posecode.org/moves/fold.html" />
     <meta property="og:site_name" content="Posecode" />
-    <meta property="og:image" content="https://www.posecode.org/og.png" />
-    <meta name="twitter:image" content="https://www.posecode.org/og.png" />
+    <meta property="og:image" content="https://www.posecode.org/posters/fold.jpg" />
+    <meta name="twitter:image" content="https://www.posecode.org/posters/fold.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,6 +80,12 @@ background:var(--panel)}
 .steps .step-name{font-weight:700;color:var(--text);display:block;margin-bottom:4px}
 .steps .step-cue{color:var(--text-2);font-size:13.5px}
 .steps .step-dur{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px}
+.steps .step-targets{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px}
+.poster{display:block;margin:0 0 22px}
+.poster img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--border)}
+pre.prompt{max-height:420px;white-space:pre-wrap}
+button.btn{border:0;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:36px}
 .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip-list a{font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--panel-2);
 border:1px solid var(--border-2);border-radius:999px;padding:5px 12px}
@@ -97,7 +103,7 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
 @media(max-width:600px){.wrap{padding:0 18px}}
 </style>
     <link rel="stylesheet" href="/content-theme.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Standing roll-down: editable 3D animation and Posecode source","description":"Standing roll-down rendered as an editable 3D animation from inspectable Posecode source, with 2 beginner-level mobility phases and live browser playback."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://www.posecode.org/moves/fold.html#article","headline":"Standing roll-down: editable 3D animation and Posecode source","description":"Standing roll-down as an editable 3D animation: 2 phases, shoulders flex 95°, spine flex 45°. Read the source, change it in the browser, or embed it.","url":"https://www.posecode.org/moves/fold.html","image":"https://www.posecode.org/posters/fold.jpg","author":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"publisher":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"mainEntity":{"@type":"SoftwareSourceCode","name":"fold.posecode","programmingLanguage":"Posecode","codeSampleType":"full solution","url":"https://www.posecode.org/moves/fold.posecode","license":"https://www.apache.org/licenses/LICENSE-2.0"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posecode","item":"https://www.posecode.org/"},{"@type":"ListItem","position":2,"name":"Movement library","item":"https://www.posecode.org/moves/"},{"@type":"ListItem","position":3,"name":"Standing roll-down","item":"https://www.posecode.org/moves/fold.html"}]}]}</script>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -124,33 +130,30 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
       <h1>Standing roll-down</h1>
       <p class="meta-line"><b>Target</b> Spinal erectors &nbsp;·&nbsp; <b>Equipment</b> Body weight
         &nbsp;·&nbsp; <b>Level</b> Beginner &nbsp;·&nbsp; <b>Reps</b> 3</p>
-      <p>Standing roll-down is a beginner-level mobility movement targeting the
-        spinal erectors, written in <a href="/">Posecode</a>, an open-source,
-        inspectable movement format for animation tools, LLMs, and web products.
-        Authored joint targets and reach-IK solves are constrained to Posecode's configured
-        per-axis bounds. Those bounds constrain the visualization, but they do not certify
-        that a complete movement is safe or clinically correct.
-        This page documents a code example; it is not exercise instruction.</p>
-
+      <p>This Standing roll-down animation has 2 phases and takes 5.5 seconds per repetition. Its largest joint targets are shoulders flex 95°, spine flex 45°, chest flex 30°. You can read, change, and reuse all of it: the
+        whole movement is the short <a href="/">Posecode</a> text below.</p>
+      <a class="poster" href="/play/fold"><img src="/posters/fold.jpg" width="1200" height="630" alt="3D figure in the Standing roll-down key pose, rendered from Posecode" /></a>
       <a class="btn" href="/play/fold">▶ Open Standing roll-down in the playground →</a>
 
       <h2>Movement phases</h2>
-      <p>Phase cues are display-only coaching text. The executable joint and
-        contact directives in the source below determine the animation.</p>
+      <p>Phase cues are display-only coaching text. The joint targets and contacts under each
+        cue are what moves the figure.</p>
       <ol class="steps">
 <li>
           <span class="step-name">Roll down<span class="step-dur">3s · flow</span></span>
           <span class="step-cue">Drop the chin and round down one vertebra at a time</span>
+          <span class="step-targets">spine flex 45° · chest flex 30° · neck flex 20° · shoulders flex 95° · knees flex 10° · ankles plantarflex 10°<br>ground-lock: feet</span>
         </li>
 <li>
           <span class="step-name">Roll up<span class="step-dur">2.5s · settle</span></span>
           <span class="step-cue">Stack the spine back up to standing</span>
+          <span class="step-targets">spine flex 0° · chest flex 0° · neck flex 0° · shoulders flex 0° · knees flex 0° · ankles plantarflex 0°<br>ground-lock: feet</span>
         </li>
       </ol>
 
       <h2>The .posecode source</h2>
-      <p>This is the exact text used by the linked playground animation: phases and joint
-        angles, not 3D transforms.</p>
+      <p>This is the exact text the playground animates. <a href="/moves/fold.posecode">Get the raw file</a>,
+        or give it to an LLM with the <a href="/llm-guide.html">authoring guide</a> and ask for a change.</p>
       <pre class="code-block"><code>posecode stretch &quot;Standing roll-down&quot;
   rig humanoid
   pose start = standing
@@ -178,8 +181,16 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
   repeat 3
 </code></pre>
 
-      <h2>More mobility movements</h2>
-         <div class="chip-list"><a href="/moves/quad-stretch.html">Standing quad stretch</a></div>
+      <h2>Put this animation on your site</h2>
+      <p>Paste these two lines into any HTML page. The player is AGPL-3.0, with a
+        <a href="/for-products">commercial option</a>.</p>
+      <pre class="code-block"><code>&lt;script src=&quot;https://unpkg.com/posecode-embed/dist/posecode-embed.js&quot;&gt;&lt;/script&gt;
+&lt;posecode-player src=&quot;https://www.posecode.org/moves/fold.posecode&quot;&gt;&lt;/posecode-player&gt;</code></pre>
+
+      <h2>Related movements</h2>
+         <div class="chip-list"><a href="/moves/quad-stretch.html">Standing quad stretch</a><a href="/moves/deadlift.html">Deadlift (hip hinge)</a><a href="/moves/good-morning.html">Good morning (hinge)</a><a href="/moves/posture.html">Desk posture reset</a><a href="/moves/bow.html">Standing bow (hinge)</a><a href="/moves/bent-over-row.html">Bent-over row (hinge)</a></div>
+      <p class="note">This page documents a code example; it is not exercise instruction. Joint bounds
+        constrain the figure. They do not certify that a movement is safe or clinically correct.</p>
     </main>
     <footer class="site-footer">
       <div class="wrap">
