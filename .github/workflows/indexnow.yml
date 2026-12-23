@@ -1,0 +1,41 @@
+name: IndexNow
+
+# Vercel reports each deployment to GitHub. After a successful production one,
+# send the changed pages to IndexNow. A manual run sends the whole sitemap.
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  submit:
+    name: Submit changed pages
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Submit every page
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/submit-indexnow.mjs --all
+
+      - name: Submit pages changed by this deployment
+        if: github.event_name == 'deployment_status'
+        env:
+          DEPLOYMENT_ID: ${{ github.event.deployment.id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/submit-indexnow.mjs --deployment "$DEPLOYMENT_ID"
