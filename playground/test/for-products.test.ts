@@ -34,6 +34,12 @@ describe("product integration page", () => {
 
   it("provides an integration-specific contact action", () => {
     expect(page).toContain("mailto:hello@posecode.org?subject=Posecode%20product%20integration");
+    expect(page).toContain('data-integration-contact="true"');
+  });
+
+  it("tracks the integration contact handoff", () => {
+    expect(readFileSync(resolve(root, "playground/src/for-products.ts"), "utf8"))
+      .toContain("integrationContactClicked");
   });
 
   it("wires real embed documentation and install command actions", () => {

@@ -72,13 +72,31 @@ describe("product analytics UI wiring", () => {
     expect(tracked).toBeGreaterThan(copied);
   });
 
+  it("tracks exports only after the download is created", () => {
+    const bvhDownload = main.indexOf('a.download = `${slugifyName(ir.name)}.bvh`');
+    const bvhTracked = main.indexOf('usageSession.trackSuccessfulExport("bvh"', bvhDownload);
+    const glbDownload = main.indexOf('a.download = `${slugifyName(ir.name)}.glb`');
+    const glbTracked = main.indexOf('usageSession.trackSuccessfulExport("glb"', glbDownload);
+
+    expect(bvhDownload).toBeGreaterThan(-1);
+    expect(bvhTracked).toBeGreaterThan(bvhDownload);
+    expect(glbDownload).toBeGreaterThan(-1);
+    expect(glbTracked).toBeGreaterThan(glbDownload);
+  });
+
   it("tracks install copy only in the clipboard success branch", () => {
-    const copied = products.indexOf("await navigator.clipboard.writeText(command)");
+    const copied = products.indexOf("await copyCommand(command)");
     const tracked = products.indexOf(
       "USAGE_EVENT_NAMES.installCommandCopied",
       copied,
     );
     expect(copied).toBeGreaterThan(-1);
     expect(tracked).toBeGreaterThan(copied);
+    expect(products).toContain('document.execCommand("copy")');
+  });
+
+  it("attaches attribution to product integration CTAs", () => {
+    expect(products).toContain("currentAttributionSource()");
+    expect(products).toContain("source_tag: currentAttributionSource()");
   });
 });

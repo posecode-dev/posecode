@@ -1,4 +1,6 @@
 import {
+  carryAttributionThroughLinks,
+  currentAttributionSource,
   trackUsageEvent,
   USAGE_EVENT_NAMES,
   type InstallCommand,
@@ -6,15 +8,46 @@ import {
 import { initializeAnalytics } from "./vercel-analytics.js";
 
 initializeAnalytics();
+carryAttributionThroughLinks();
+
+async function copyCommand(command: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(command);
+    return;
+  }
+
+  const fallback = document.createElement("textarea");
+  fallback.value = command;
+  fallback.setAttribute("readonly", "");
+  fallback.style.position = "fixed";
+  fallback.style.opacity = "0";
+  document.body.append(fallback);
+  fallback.select();
+  const copied = document.execCommand("copy");
+  fallback.remove();
+  if (!copied) throw new Error("Clipboard unavailable");
+}
 
 document.querySelector<HTMLElement>("[data-embed-docs]")?.addEventListener(
   "click",
   () => {
     trackUsageEvent(USAGE_EVENT_NAMES.embedDocsClicked, {
       location: "for_products",
+      source_tag: currentAttributionSource(),
     });
   },
 );
+
+for (const link of document.querySelectorAll<HTMLAnchorElement>(
+  'a[data-integration-contact="true"]',
+)) {
+  link.addEventListener("click", () => {
+    trackUsageEvent(USAGE_EVENT_NAMES.integrationContactClicked, {
+      location: "for_products",
+      source_tag: currentAttributionSource(),
+    });
+  });
+}
 
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   "[data-copy-command]",
@@ -27,7 +60,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     if (!command || !commandKind) return;
     const previous = button.textContent;
     try {
-      await navigator.clipboard.writeText(command);
+      await copyCommand(command);
       button.textContent = "Copied ✓";
       trackUsageEvent(USAGE_EVENT_NAMES.installCommandCopied, {
         command: commandKind,
