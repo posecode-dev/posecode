@@ -29,6 +29,7 @@
     "build": "tsc -p tsconfig.json && node ../../scripts/copy-mcp-guide.mjs && esbuild src/stdio.ts --bundle --platform=node --format=esm --external:@modelcontextprotocol/sdk --external:zod --outfile=dist/posecode-mcp.mjs",
     "prepublishOnly": "npm run build"
   },
+  "homepage": "https://www.posecode.org/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/posecode-dev/posecode.git",
@@ -42,7 +43,12 @@
     "3d",
     "animation",
     "fitness",
-    "physiotherapy"
+    "physiotherapy",
+    "llm",
+    "human-motion",
+    "text-to-animation",
+    "exercise",
+    "mcp-server"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",

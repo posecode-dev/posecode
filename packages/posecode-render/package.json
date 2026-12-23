@@ -22,6 +22,7 @@
   "devDependencies": {
     "@types/three": "^0.185.4"
   },
+  "homepage": "https://www.posecode.org/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/posecode-dev/posecode.git",
@@ -34,7 +35,10 @@
     "animation",
     "kinematics",
     "forward-kinematics",
-    "llm"
+    "llm",
+    "human-motion",
+    "text-to-animation",
+    "exercise"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

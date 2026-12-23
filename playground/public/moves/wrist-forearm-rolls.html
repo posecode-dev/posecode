@@ -6,16 +6,16 @@
     <title>Wrist &amp; forearm rolls 3D Animation &amp; Editable Source | Posecode</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="description" content="Wrist &amp; forearm rolls rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level desk &amp; posture phases and live browser playback." />
+    <meta name="description" content="Wrist &amp; forearm rolls as an editable 3D animation: 4 phases, forearms pronate 80°, shoulders flex 70°. Read the source, change it in the browser, or embed it." />
     <link rel="canonical" href="https://www.posecode.org/moves/wrist-forearm-rolls.html" />
     <meta name="theme-color" content="#0b0c0d" />
     <meta property="og:title" content="Wrist &amp; forearm rolls 3D Animation &amp; Editable Source | Posecode" />
-    <meta property="og:description" content="Wrist &amp; forearm rolls rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level desk &amp; posture phases and live browser playback." />
+    <meta property="og:description" content="Wrist &amp; forearm rolls as an editable 3D animation: 4 phases, forearms pronate 80°, shoulders flex 70°. Read the source, change it in the browser, or embed it." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.posecode.org/moves/wrist-forearm-rolls.html" />
     <meta property="og:site_name" content="Posecode" />
-    <meta property="og:image" content="https://www.posecode.org/og.png" />
-    <meta name="twitter:image" content="https://www.posecode.org/og.png" />
+    <meta property="og:image" content="https://www.posecode.org/posters/wrist-forearm-rolls.jpg" />
+    <meta name="twitter:image" content="https://www.posecode.org/posters/wrist-forearm-rolls.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,6 +80,12 @@ background:var(--panel)}
 .steps .step-name{font-weight:700;color:var(--text);display:block;margin-bottom:4px}
 .steps .step-cue{color:var(--text-2);font-size:13.5px}
 .steps .step-dur{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:8px}
+.steps .step-targets{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:8px}
+.poster{display:block;margin:0 0 22px}
+.poster img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--border)}
+pre.prompt{max-height:420px;white-space:pre-wrap}
+button.btn{border:0;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin-top:36px}
 .chip-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip-list a{font-size:12.5px;font-weight:600;color:var(--text-2);background:var(--panel-2);
 border:1px solid var(--border-2);border-radius:999px;padding:5px 12px}
@@ -97,7 +103,7 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
 @media(max-width:600px){.wrap{padding:0 18px}}
 </style>
     <link rel="stylesheet" href="/content-theme.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Wrist & forearm rolls: editable 3D animation and Posecode source","description":"Wrist & forearm rolls rendered as an editable 3D animation from inspectable Posecode source, with 4 beginner-level desk & posture phases and live browser playback."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","@id":"https://www.posecode.org/moves/wrist-forearm-rolls.html#article","headline":"Wrist & forearm rolls: editable 3D animation and Posecode source","description":"Wrist & forearm rolls as an editable 3D animation: 4 phases, forearms pronate 80°, shoulders flex 70°. Read the source, change it in the browser, or embed it.","url":"https://www.posecode.org/moves/wrist-forearm-rolls.html","image":"https://www.posecode.org/posters/wrist-forearm-rolls.jpg","author":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"publisher":{"@type":"Organization","name":"Posecode","url":"https://www.posecode.org/"},"mainEntity":{"@type":"SoftwareSourceCode","name":"wrist-forearm-rolls.posecode","programmingLanguage":"Posecode","codeSampleType":"full solution","url":"https://www.posecode.org/moves/wrist-forearm-rolls.posecode","license":"https://www.apache.org/licenses/LICENSE-2.0"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posecode","item":"https://www.posecode.org/"},{"@type":"ListItem","position":2,"name":"Movement library","item":"https://www.posecode.org/moves/"},{"@type":"ListItem","position":3,"name":"Wrist & forearm rolls","item":"https://www.posecode.org/moves/wrist-forearm-rolls.html"}]}]}</script>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -124,41 +130,40 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
       <h1>Wrist &amp; forearm rolls</h1>
       <p class="meta-line"><b>Target</b> Forearm flexors &nbsp;·&nbsp; <b>Equipment</b> Body weight
         &nbsp;·&nbsp; <b>Level</b> Beginner &nbsp;·&nbsp; <b>Reps</b> 4</p>
-      <p>Wrist &amp; forearm rolls is a beginner-level desk &amp; posture movement targeting the
-        forearm flexors, written in <a href="/">Posecode</a>, an open-source,
-        inspectable movement format for animation tools, LLMs, and web products.
-        Authored joint targets and reach-IK solves are constrained to Posecode's configured
-        per-axis bounds. Those bounds constrain the visualization, but they do not certify
-        that a complete movement is safe or clinically correct.
-        This page documents a code example; it is not exercise instruction.</p>
-
+      <p>This Wrist &amp; forearm rolls animation has 4 phases and takes 6.2 seconds per repetition. Its largest joint targets are forearms pronate 80°, shoulders flex 70°, wrists flex 60°. You can read, change, and reuse all of it: the
+        whole movement is the short <a href="/">Posecode</a> text below.</p>
+      <a class="poster" href="/play/wrist-forearm-rolls"><img src="/posters/wrist-forearm-rolls.jpg" width="1200" height="630" alt="3D figure in the Wrist &amp; forearm rolls key pose, rendered from Posecode" /></a>
       <a class="btn" href="/play/wrist-forearm-rolls">▶ Open Wrist &amp; forearm rolls in the playground →</a>
 
       <h2>Movement phases</h2>
-      <p>Phase cues are display-only coaching text. The executable joint and
-        contact directives in the source below determine the animation.</p>
+      <p>Phase cues are display-only coaching text. The joint targets and contacts under each
+        cue are what moves the figure.</p>
       <ol class="steps">
 <li>
           <span class="step-name">Arms out, palms down<span class="step-dur">1.6s · flow</span></span>
           <span class="step-cue">Extend the arms forward at shoulder height with the palms facing down</span>
+          <span class="step-targets">shoulders flex 70° · elbows flex 15° · forearms pronate 80° · wrists flex 0°<br>ground-lock: feet</span>
         </li>
 <li>
           <span class="step-name">Curl the wrists down<span class="step-dur">1.4s · flow</span></span>
           <span class="step-cue">Roll the knuckles down and under, bending at the wrists</span>
+          <span class="step-targets">wrists flex 60° · forearms pronate 80°<br>ground-lock: feet</span>
         </li>
 <li>
           <span class="step-name">Turn palms up, lift wrists<span class="step-dur">1.8s · flow</span></span>
           <span class="step-cue">Rotate the forearms so the palms face up, then lift the wrists</span>
+          <span class="step-targets">forearms supinate 80° · wrists extend 55°<br>ground-lock: feet</span>
         </li>
 <li>
           <span class="step-name">Reset<span class="step-dur">1.4s · settle</span></span>
           <span class="step-cue">Lower the arms and shake out the hands</span>
+          <span class="step-targets">shoulders flex 0° · elbows flex 0° · forearms supinate 0° · wrists extend 0°<br>ground-lock: feet</span>
         </li>
       </ol>
 
       <h2>The .posecode source</h2>
-      <p>This is the exact text used by the linked playground animation: phases and joint
-        angles, not 3D transforms.</p>
+      <p>This is the exact text the playground animates. <a href="/moves/wrist-forearm-rolls.posecode">Get the raw file</a>,
+        or give it to an LLM with the <a href="/llm-guide.html">authoring guide</a> and ask for a change.</p>
       <pre class="code-block"><code>posecode stretch &quot;Standing wrist &amp; forearm rolls&quot;
   rig humanoid
   pose start = standing
@@ -194,8 +199,16 @@ footer.site-footer p{font-size:12.5px;color:var(--muted);margin:0 0 6px;max-widt
   repeat 4
 </code></pre>
 
-      <h2>More desk &amp; posture movements</h2>
+      <h2>Put this animation on your site</h2>
+      <p>Paste these two lines into any HTML page. The player is AGPL-3.0, with a
+        <a href="/for-products">commercial option</a>.</p>
+      <pre class="code-block"><code>&lt;script src=&quot;https://unpkg.com/posecode-embed/dist/posecode-embed.js&quot;&gt;&lt;/script&gt;
+&lt;posecode-player src=&quot;https://www.posecode.org/moves/wrist-forearm-rolls.posecode&quot;&gt;&lt;/posecode-player&gt;</code></pre>
+
+      <h2>Related movements</h2>
          <div class="chip-list"><a href="/moves/chest-opener.html">Chest opener</a><a href="/moves/posture.html">Desk posture reset</a><a href="/moves/twist.html">Standing spinal twist</a><a href="/moves/neck-side-stretch.html">Neck side stretch</a><a href="/moves/seated-torso-twist.html">Seated torso twist</a><a href="/moves/shoulder-blade-retraction.html">Shoulder blade retractions</a></div>
+      <p class="note">This page documents a code example; it is not exercise instruction. Joint bounds
+        constrain the figure. They do not certify that a movement is safe or clinically correct.</p>
     </main>
     <footer class="site-footer">
       <div class="wrap">

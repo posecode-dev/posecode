@@ -36,15 +36,19 @@ export interface PlayerOptions {
   characterUrls: Record<string, string>;
 }
 
-/** The character the hosted playground uses, served from the same origin. */
-export const DEFAULT_CHARACTER_URL = "https://posecode.org/models/xbot.glb";
+/**
+ * The character the hosted playground uses. Must be the `www` host: the apex
+ * answers with a redirect that carries no CORS header, so other sites cannot
+ * follow it and would silently fall back to the procedural figure.
+ */
+export const DEFAULT_CHARACTER_URL = "https://www.posecode.org/models/xbot.glb";
 
 /** Hosted character per built-in selector. Avatar1 intentionally reuses XBot. */
 export const DEFAULT_CHARACTER_URLS: Record<string, string> = {
   humanoid: DEFAULT_CHARACTER_URL,
   avatar1: DEFAULT_CHARACTER_URL,
-  avatar2: "https://posecode.org/models/avatar2.glb",
-  avatar3: "https://posecode.org/models/avatar3.glb",
+  avatar2: "https://www.posecode.org/models/avatar2.glb",
+  avatar3: "https://www.posecode.org/models/avatar3.glb",
 };
 
 export const DEFAULT_OPTIONS: PlayerOptions = {

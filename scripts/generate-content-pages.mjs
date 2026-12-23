@@ -5,6 +5,9 @@
  *   - playground/public/moves/index.html  a browsable hub, grouped by domain
  *   - playground/public/spec.html         the language spec, rendered
  *   - playground/public/llm-guide.html    the LLM authoring guide, rendered
+ *   - playground/public/moves/<id>.posecode  the raw source of each movement
+ *   - playground/public/{prompt,llms,llms-full}.txt  what language models read
+ *   - skills/posecode/SKILL.md            the same prompt as an agent skill
  *   - playground/public/sitemap.xml       regenerated to include all of the above
  *
  * These are plain HTML files copied through as-is by Vite (public/). The
@@ -13,11 +16,15 @@
  *
  * Usage: node scripts/generate-content-pages.mjs
  */
+import { existsSync } from "node:fs";
 import { mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { pageShell, esc } from "./lib/shell.mjs";
 import { renderMarkdown } from "./lib/md.mjs";
+import { movementBody, movementJsonLd, slugTitle } from "./lib/movement-page.mjs";
+import { parseSteps, peakTargets, jointLabel } from "./lib/movement-facts.mjs";
+import { renderLlmsFull, renderLlmsTxt, renderSkill } from "./lib/llm-files.mjs";
 import { loadPlaygroundPresets } from "../playground/scripts/load-presets.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,38 +33,35 @@ const playgroundRoot = resolve(repoRoot, "playground");
 const publicDir = resolve(playgroundRoot, "public");
 const movesDir = resolve(publicDir, "moves");
 const SITE = "https://www.posecode.org";
-const TODAY = new Date().toISOString().slice(0, 10);
 
-/** Pull the movement source text apart into steps (name, duration, cue). */
-function parseSteps(source) {
-  const stepRe = /^\s*step\s+"([^"]+)"\s+([\d.]+s)\s+([\w-]+):/gm;
-  const steps = [];
-  let m;
-  const positions = [];
-  while ((m = stepRe.exec(source))) {
-    positions.push({ index: m.index, name: m[1], duration: m[2], easing: m[3] });
-  }
-  for (let i = 0; i < positions.length; i++) {
-    const start = positions[i].index;
-    const end = i + 1 < positions.length ? positions[i + 1].index : source.length;
-    const block = source.slice(start, end);
-    const cueMatch = /cue\s+"([^"]+)"/.exec(block);
-    steps.push({
-      name: positions[i].name,
-      duration: positions[i].duration,
-      easing: positions[i].easing,
-      cue: cueMatch ? cueMatch[1] : "",
-    });
-  }
-  return steps;
-}
-function parseRepeat(source) {
-  const m = /^\s*repeat\s+(\d+)/m.exec(source);
-  return m ? Number(m[1]) : 1;
+/** Site path of a movement's captured poster, or null when none was captured. */
+function posterPath(id) {
+  const path = `/posters/${id}.jpg`;
+  return existsSync(resolve(publicDir, `.${path}`)) ? path : null;
 }
 
-function slugTitle(label) {
-  return label.replace(/\s*\([^)]*\)\s*$/, "").trim();
+/** The short prompt with a copy button, shown above the full guide. */
+function promptSection(prompt) {
+  return `<p class="eyebrow">Optional LLM authoring</p>
+<h1>Teach an LLM to write movement</h1>
+<p>Paste this short prompt into ChatGPT, Claude, or another assistant, then ask for a movement.
+  It is also available as <a href="/prompt.txt">plain text</a>. Coding agents can use the
+  <a href="https://github.com/posecode-dev/posecode/tree/main/packages/posecode-mcp">MCP server</a> instead.</p>
+<p><button class="btn" type="button" id="copy-prompt">Copy the short prompt</button></p>
+<pre class="code-block prompt" id="short-prompt"><code>${esc(prompt.trim())}</code></pre>
+<script>
+  document.getElementById("copy-prompt").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const text = document.getElementById("short-prompt").textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Copy failed. Select the text below.";
+    }
+  });
+</script>
+`;
 }
 
 async function main() {
@@ -68,86 +72,43 @@ async function main() {
   await mkdir(movesDir, { recursive: true });
 
   const sitemapUrls = [
-    { loc: `${SITE}/`, priority: "1.0" },
-    { loc: `${SITE}/play`, priority: "0.9" },
-    { loc: `${SITE}/moves/`, priority: "0.8" },
-    { loc: `${SITE}/for-products`, priority: "0.7" },
-    { loc: `${SITE}/spec.html`, priority: "0.6" },
-    { loc: `${SITE}/llm-guide.html`, priority: "0.6" },
+    { loc: `${SITE}/` },
+    { loc: `${SITE}/play` },
+    { loc: `${SITE}/moves/` },
+    { loc: `${SITE}/for-products` },
+    { loc: `${SITE}/ai-animation-mcp.html` },
+    { loc: `${SITE}/spec.html` },
+    { loc: `${SITE}/llm-guide.html` },
   ];
 
   // --- Per-movement pages ---------------------------------------------------
   const byDomain = new Map();
   for (const p of readyPresets) {
-    const steps = parseSteps(p.source);
-    const repeat = parseRepeat(p.source);
     const name = slugTitle(p.label);
     const url = `/moves/${p.id}.html`;
-    const levelArticle = /^[aeiou]/i.test(p.difficulty) ? "an" : "a";
-
-    const stepsHtml = steps
-      .map(
-        (s) => `<li>
-          <span class="step-name">${esc(s.name)}<span class="step-dur">${esc(s.duration)} · ${esc(s.easing)}</span></span>
-          <span class="step-cue">${s.cue ? esc(s.cue) : "&nbsp;"}</span>
-        </li>`,
-      )
-      .join("\n");
-
-    const related = readyPresets.filter((o) => o.domain === p.domain && o.id !== p.id).slice(0, 6);
-    const relatedHtml = related.length
-      ? `<h2>More ${esc(p.domain.toLowerCase())} movements</h2>
-         <div class="chip-list">${related.map((o) => `<a href="/moves/${o.id}.html">${esc(o.label)}</a>`).join("")}</div>`
-      : "";
-
-    const description = `${name} rendered as an editable 3D animation from inspectable Posecode source, with ${steps.length} ${p.difficulty.toLowerCase()}-level ${p.domain.toLowerCase()} phases and live browser playback.`;
-
-    const jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "TechArticle",
-      headline: `${name}: editable 3D animation and Posecode source`,
-      description,
-    };
-
-    const bodyHtml = `
-      <p class="eyebrow">${esc(p.domain)} · ${esc(p.bodyPart)}</p>
-      <h1>${esc(name)}</h1>
-      <p class="meta-line"><b>Target</b> ${esc(p.target)} &nbsp;·&nbsp; <b>Equipment</b> ${esc(p.equipment)}
-        &nbsp;·&nbsp; <b>Level</b> ${esc(p.difficulty)} &nbsp;·&nbsp; <b>Reps</b> ${repeat}</p>
-      <p>${esc(name)} is ${levelArticle} ${esc(p.difficulty.toLowerCase())}-level ${esc(p.domain.toLowerCase())} movement targeting the
-        ${esc(p.target.toLowerCase())}, written in <a href="/">Posecode</a>, an open-source,
-        inspectable movement format for animation tools, LLMs, and web products.
-        Authored joint targets and reach-IK solves are constrained to Posecode's configured
-        per-axis bounds. Those bounds constrain the visualization, but they do not certify
-        that a complete movement is safe or clinically correct.
-        This page documents a code example; it is not exercise instruction.</p>
-
-      <a class="btn" href="/play/${p.id}">▶ Open ${esc(name)} in the playground →</a>
-
-      <h2>Movement phases</h2>
-      <p>Phase cues are display-only coaching text. The executable joint and
-        contact directives in the source below determine the animation.</p>
-      <ol class="steps">
-${stepsHtml}
-      </ol>
-
-      <h2>The .posecode source</h2>
-      <p>This is the exact text used by the linked playground animation: phases and joint
-        angles, not 3D transforms.</p>
-      <pre class="code-block"><code>${esc(p.source)}</code></pre>
-
-      ${relatedHtml}
-    `.trimEnd();
+    const poster = posterPath(p.id);
+    const peak = peakTargets(parseSteps(p.source), 2)
+      .map((t) => `${jointLabel(t.joint)} ${t.action} ${t.degrees}°`)
+      .join(", ");
+    const description = `${name} as an editable 3D animation: ${parseSteps(p.source).length} phases${peak ? `, ${peak}` : ""}. Read the source, change it in the browser, or embed it.`;
 
     const html = pageShell({
       title: `${name} 3D Animation & Editable Source | Posecode`,
       description,
       canonicalPath: url,
-      jsonLd,
-      bodyHtml,
+      ...(poster ? { image: poster } : {}),
+      jsonLd: movementJsonLd({
+        move: p,
+        name,
+        description,
+        site: SITE,
+        image: `${SITE}${poster ?? "/og.png"}`,
+      }),
+      bodyHtml: movementBody({ move: p, name, all: readyPresets, site: SITE, poster }),
     });
     await writeFile(resolve(movesDir, `${p.id}.html`), html, "utf8");
-    sitemapUrls.push({ loc: `${SITE}${url}`, priority: "0.5" });
+    await writeFile(resolve(movesDir, `${p.id}.posecode`), p.source, "utf8");
+    sitemapUrls.push({ loc: `${SITE}${url}`, ...(poster ? { image: `${SITE}${poster}` } : {}) });
 
     if (!byDomain.has(p.domain)) byDomain.set(p.domain, []);
     byDomain.get(p.domain).push(p);
@@ -202,22 +163,34 @@ ${stepsHtml}
   await writeFile(resolve(publicDir, "spec.html"), specHtml, "utf8");
 
   const guideMd = await readFile(resolve(repoRoot, "spec/llm-authoring.md"), "utf8");
+  const prompt = await readFile(resolve(repoRoot, "spec/llm-prompt.md"), "utf8");
   const guideHtml = pageShell({
-    title: "Posecode LLM Authoring Guide",
+    title: "Posecode Prompt for ChatGPT, Claude, and Other LLMs",
     description:
-      "An optional LLM authoring guide with syntax, joints, phases, and worked examples for producing .posecode documents that the playground can validate.",
+      "Copy one short prompt and an LLM can write 3D human movement as Posecode text. The full authoring guide covers joints, contacts, timing, and worked examples.",
     canonicalPath: "/llm-guide.html",
-    bodyHtml: `<p class="eyebrow">Optional LLM authoring</p>\n${renderMarkdown(guideMd)}`,
+    bodyHtml: promptSection(prompt) + renderMarkdown(guideMd).replace("<h1>", "<h2>").replace("</h1>", "</h2>"),
   });
   await writeFile(resolve(publicDir, "llm-guide.html"), guideHtml, "utf8");
 
+  // --- Files for language models ----------------------------------------------
+  const skillDir = resolve(repoRoot, "skills/posecode");
+  const llmInput = { prompt, guide: guideMd, spec: specMd, moves: readyPresets, site: SITE };
+  await mkdir(skillDir, { recursive: true });
+  await writeFile(resolve(publicDir, "prompt.txt"), prompt, "utf8");
+  await writeFile(resolve(publicDir, "llms.txt"), renderLlmsTxt(llmInput), "utf8");
+  await writeFile(resolve(publicDir, "llms-full.txt"), renderLlmsFull(llmInput), "utf8");
+  await writeFile(resolve(skillDir, "SKILL.md"), renderSkill(llmInput), "utf8");
+
   // --- Sitemap -----------------------------------------------------------------
+  // No <lastmod>: this runs on every deploy, so a build date would claim that all
+  // pages changed each time, and crawlers stop trusting such dates.
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${sitemapUrls
   .map(
     (u) =>
-      `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`,
+      `  <url>\n    <loc>${u.loc}</loc>${u.image ? `\n    <image:image><image:loc>${u.image}</image:loc></image:image>` : ""}\n  </url>`,
   )
   .join("\n")}
 </urlset>

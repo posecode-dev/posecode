@@ -14,7 +14,7 @@ import llmPrompt from "../../spec/llm-authoring.md?raw";
 const usageSession = new UsageSession();
 
 // Preserve permalinks shared before the tool moved from `/` to `/play`.
-if (location.hash.startsWith("#doc=")) {
+if (/^#(doc|code)=/.test(location.hash)) {
   location.replace(`/play${location.hash}`);
 } else {
   // The redirect target records the visit; do not double-count the legacy URL.

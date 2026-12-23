@@ -820,6 +820,43 @@ code {
   font-size: 10px;
 }
 
+.faq {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(92px, 11vw, 144px) 28px 0;
+}
+
+.faq-list {
+  border-top: 1px solid var(--border);
+}
+
+.faq-list details {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq-list summary {
+  padding: 20px 0;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.faq-list summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.faq-list p {
+  max-width: 68ch;
+  margin: 0 0 18px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.faq-list a {
+  color: var(--accent);
+}
+
 .authoring {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
@@ -1258,6 +1295,7 @@ code {
   .authoring,
   .examples,
   .developers,
+  .faq,
   .footer {
     padding-inline: 18px;
   }

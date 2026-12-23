@@ -9,7 +9,12 @@ import {
 describe("parseOptions", () => {
   it("returns sensible defaults for an element with no attributes", () => {
     expect(parseOptions({})).toEqual(DEFAULT_OPTIONS);
-    expect(DEFAULT_CHARACTER_URL).toBe("https://posecode.org/models/xbot.glb");
+    // The apex host answers with a redirect that has no CORS header, so a
+    // third-party page can only load the figure from the www host.
+    expect(DEFAULT_CHARACTER_URL).toBe("https://www.posecode.org/models/xbot.glb");
+    for (const url of Object.values(DEFAULT_CHARACTER_URLS)) {
+      expect(url).toMatch(/^https:\/\/www\.posecode\.org\//);
+    }
     // No explicit `character` attribute: document-driven, not pinned to one URL.
     expect(DEFAULT_OPTIONS.characterUrl).toBe("");
     expect(DEFAULT_OPTIONS.characterDisabled).toBe(false);
