@@ -6,12 +6,13 @@
  */
 
 import { parse } from "posecode-parser";
-import { UsageSession } from "./analytics.js";
+import { carryAttributionThroughLinks, UsageSession } from "./analytics.js";
 import { initializeAnalytics } from "./vercel-analytics.js";
 import { PRESETS } from "./presets.js";
 import llmPrompt from "../../spec/llm-authoring.md?raw";
 
 const usageSession = new UsageSession();
+carryAttributionThroughLinks();
 
 // Preserve permalinks shared before the tool moved from `/` to `/play`.
 if (/^#(doc|code)=/.test(location.hash)) {

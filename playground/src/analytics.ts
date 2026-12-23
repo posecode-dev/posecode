@@ -9,6 +9,7 @@ export const USAGE_EVENT_NAMES = {
   presetOpened: "preset_opened",
   editorChanged: "editor_changed",
   renderSucceeded: "render_succeeded",
+  exportCompleted: "export_completed",
   promptCopied: "prompt_copied",
   movementAttempted: "movement_attempted",
   shareCreated: "share_created",
@@ -17,6 +18,7 @@ export const USAGE_EVENT_NAMES = {
   guidedEditCompleted: "guided_edit_completed",
   guidedEditDismissed: "guided_edit_dismissed",
   embedDocsClicked: "embed_docs_clicked",
+  integrationContactClicked: "integration_contact_clicked",
   installCommandCopied: "install_command_copied",
 } as const;
 
@@ -36,11 +38,68 @@ export type PromptLocation = "landing" | "playground";
 export type InstallCommand = "embed" | "packages" | "mcp";
 export type GuidedEditSurface = "desktop" | "mobile";
 export type GuidedEditStage = "edit" | "success";
+export type AttributionSource = string;
+export type ExportFormat = "bvh" | "glb";
+
+const ATTRIBUTION_PARAM = "utm_source";
+const ATTRIBUTED_PATHS = /^\/(?:$|play(?:\/|$)|for-products$)/;
+
+/** Read a bounded source tag from the page address. Nothing is stored. */
+export function resolveAttributionSource(
+  url = typeof window === "undefined" ? "" : window.location.href,
+): AttributionSource {
+  try {
+    const source = new URL(url).searchParams.get(ATTRIBUTION_PARAM)?.trim();
+    return source && /^[a-z0-9_-]{1,40}$/i.test(source) ? source : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Add the page's source tag to a link that leads to another measured page. */
+export function withAttribution(href: string, pageUrl: string): string {
+  const source = resolveAttributionSource(pageUrl);
+  if (source === "unknown") return href;
+  try {
+    const link = new URL(href, pageUrl);
+    if (link.origin !== new URL(pageUrl).origin || !ATTRIBUTED_PATHS.test(link.pathname)) {
+      return href;
+    }
+    link.searchParams.set(ATTRIBUTION_PARAM, source);
+    return link.href;
+  } catch {
+    return href;
+  }
+}
+
+/**
+ * Keep the source tag across pages by passing it in the link, so the browser
+ * does not have to store it. `pointerdown` also covers opening in a new tab.
+ */
+export function carryAttributionThroughLinks(): void {
+  const carry = (event: Event) => {
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    if (!link?.href) return;
+    const next = withAttribution(link.href, window.location.href);
+    if (next !== link.href) link.href = next;
+  };
+  document.addEventListener("pointerdown", carry, true);
+  document.addEventListener("click", carry, true);
+}
 
 export interface UsageEventMap {
   preset_opened: { source: PresetOpenSource; preset_id: string };
-  editor_changed: { document_kind: DocumentKind };
-  render_succeeded: { trigger: RenderTrigger; document_kind: DocumentKind };
+  editor_changed: { document_kind: DocumentKind; source_tag: AttributionSource };
+  render_succeeded: {
+    trigger: RenderTrigger;
+    document_kind: DocumentKind;
+    source_tag: AttributionSource;
+  };
+  export_completed: {
+    format: ExportFormat;
+    document_kind: DocumentKind;
+    source_tag: AttributionSource;
+  };
   prompt_copied: { location: PromptLocation };
   movement_attempted: Record<string, never>;
   share_created: { share_kind: ShareKind };
@@ -54,7 +113,11 @@ export interface UsageEventMap {
     experiment: "superhero_first_edit_v1";
     stage: GuidedEditStage;
   };
-  embed_docs_clicked: { location: "for_products" };
+  embed_docs_clicked: { location: "for_products"; source_tag: AttributionSource };
+  integration_contact_clicked: {
+    location: "for_products";
+    source_tag: AttributionSource;
+  };
   install_command_copied: {
     command: InstallCommand;
     location: "for_products";
@@ -91,9 +154,11 @@ export function trackUsageEvent<Name extends UsageEventName>(
 export class UsageSession {
   private firstEditTracked = false;
   private renderedRevisions = new Set<number>();
+  private readonly sourceTag = resolveAttributionSource();
   private funnelEvents = new Set<
     "prompt_copied" | "movement_attempted" | "share_created"
   >();
+  private exportedFormats = new Set<ExportFormat>();
 
   private trackFunnelEventOnce<Name extends
     | "prompt_copied"
@@ -126,6 +191,7 @@ export class UsageSession {
     this.firstEditTracked = true;
     trackUsageEvent(USAGE_EVENT_NAMES.editorChanged, {
       document_kind: documentKind,
+      source_tag: this.sourceTag,
     });
   }
 
@@ -139,6 +205,21 @@ export class UsageSession {
     trackUsageEvent(USAGE_EVENT_NAMES.renderSucceeded, {
       trigger,
       document_kind: documentKind,
+      source_tag: this.sourceTag,
     });
   }
+
+  trackSuccessfulExport(format: ExportFormat, documentKind: DocumentKind): void {
+    if (this.exportedFormats.has(format)) return;
+    this.exportedFormats.add(format);
+    trackUsageEvent(USAGE_EVENT_NAMES.exportCompleted, {
+      format,
+      document_kind: documentKind,
+      source_tag: this.sourceTag,
+    });
+  }
+}
+
+export function currentAttributionSource(): AttributionSource {
+  return resolveAttributionSource();
 }

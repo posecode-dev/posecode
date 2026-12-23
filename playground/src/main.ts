@@ -858,6 +858,7 @@ async function downloadBvh(): Promise<void> {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    usageSession.trackSuccessfulExport("bvh", documentKind());
     flash(exportMenuButton, "Downloaded ✓", "success");
   } catch {
     flash(exportMenuButton, "Export failed", "error");
@@ -887,6 +888,7 @@ async function downloadGltf(): Promise<void> {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    usageSession.trackSuccessfulExport("glb", documentKind());
     flash(exportMenuButton, "Downloaded ✓", "success");
   } catch {
     flash(exportMenuButton, "Export failed", "error");
