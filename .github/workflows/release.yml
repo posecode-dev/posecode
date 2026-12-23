@@ -47,8 +47,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Compare the versions instead of trusting the action's `published` output:
+      # it stayed false when 0.6.0 was published, so the registry was skipped.
+      - name: Check whether the MCP Registry is behind npm
+        id: registry
+        run: node scripts/check-mcp-registry.mjs >> "$GITHUB_OUTPUT"
+
       - name: Install MCP Registry publisher
-        if: steps.changesets.outputs.published == 'true'
+        if: steps.registry.outputs.stale == 'true'
         working-directory: packages/posecode-mcp
         run: |
           curl --fail --location --silent --show-error \
@@ -56,11 +62,11 @@ jobs:
             | tar xz mcp-publisher
 
       - name: Authenticate to MCP Registry
-        if: steps.changesets.outputs.published == 'true'
+        if: steps.registry.outputs.stale == 'true'
         working-directory: packages/posecode-mcp
         run: ./mcp-publisher login github-oidc
 
       - name: Publish MCP Registry metadata
-        if: steps.changesets.outputs.published == 'true'
+        if: steps.registry.outputs.stale == 'true'
         working-directory: packages/posecode-mcp
         run: ./mcp-publisher publish
