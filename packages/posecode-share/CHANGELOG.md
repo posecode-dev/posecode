@@ -1,5 +1,14 @@
 # posecode-share
 
+## 0.7.0
+
+### Minor Changes
+
+- c4daeb2: - `posecode-share`: add `buildPlainHash` and read readable `#code=<percent-encoded source>` links, which a language model can write without a base64 tool.
+  - `posecode-embed`: add `renderPosecodeBlocks()` and the `data-blocks` script attribute, which turn fenced `posecode` code blocks into live players.
+  - `posecode-embed`: load the default figure from `www.posecode.org`. The old address redirected without a CORS header, so other sites always got the fallback mannequin.
+  - All packages: link npm pages to posecode.org and add search keywords.
+
 ## 0.6.0
 
 ## 0.5.0
