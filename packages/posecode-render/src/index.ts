@@ -990,7 +990,7 @@ export function createViewer(
     }
     if (precomputingAnchors) return;
     // Mirror the fully-solved driver pose onto the skinned character.
-    character?.sync(mannequin);
+    character?.sync(mannequin, solvedInfo?.grips);
     // Mocap layer: ease the crossfade weight, then blend the retargeted clip
     // over the procedural pose sync() just wrote. Timeline time drives the
     // mixer so pause/scrub/export stay deterministic.

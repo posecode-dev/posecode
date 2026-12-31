@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import type { GripTarget } from "posecode-parser";
 import { PALM_AXIS, solveArm, type HandGoal, type HandSide } from "./arm-solver.js";
+import type { GripBar } from "./grip-fit.js";
 import type { Mannequin } from "./mannequin.js";
 
 const DEG = Math.PI / 180;
@@ -15,8 +16,8 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 const FOREARM_EULER = new THREE.Euler();
 
-/** Half the palm's thickness: palm surface to wrist-bone plane (metres). */
-const PALM_HALF_THICKNESS = 0.015;
+/** Wrist-bone plane to palm skin, pressed (metres); measured on the avatars. */
+const PALM_HALF_THICKNESS = 0.02;
 
 const horizontal = (v: THREE.Vector3): THREE.Vector3 => v.setY(0);
 
@@ -106,23 +107,30 @@ interface GripRail {
 }
 
 const OVERHEAD_BAR: GripRail = { radius: 0.025, palmT: 0.8 };
-const DIP_RAIL: GripRail = { radius: 0.022, palmT: 0.5 };
+const DIP_RAIL: GripRail = { radius: 0.022, palmT: 0.6 };
 
 function isDipRail(anchor: string): boolean {
   return anchor === "bars" || anchor.startsWith("bars_");
 }
 
-/** Centre of the bar a gripping hand holds, in the wrist's local frame. */
-function gripLocal(m: Mannequin, side: HandSide, anchor: string): THREE.Vector3 {
-  const rail = isDipRail(anchor) ? DIP_RAIL : OVERHEAD_BAR;
-  const knuckle = m.bones.get(`middle_${side}`)?.position ?? new THREE.Vector3(0, -0.05, 0);
-  return knuckle
+/** The bar behind `anchor` as a gripping hand holds it, in the wrist's frame. */
+export function gripBar(middleKnuckle: THREE.Vector3, anchor: string): GripBar {
+  const { radius, palmT } = isDipRail(anchor) ? DIP_RAIL : OVERHEAD_BAR;
+  const center = middleKnuckle
     .clone()
-    .multiplyScalar(rail.palmT)
-    .addScaledVector(PALM_AXIS, PALM_HALF_THICKNESS + rail.radius);
+    .multiplyScalar(palmT)
+    .addScaledVector(PALM_AXIS, PALM_HALF_THICKNESS + radius);
+  return { center, radius };
 }
 
-function sideOf(effector: string): HandSide | null {
+/** Centre of the bar a gripping hand holds, in the wrist's local frame. */
+function gripLocal(m: Mannequin, side: HandSide, anchor: string): THREE.Vector3 {
+  const knuckle = m.bones.get(`middle_${side}`)?.position ?? new THREE.Vector3(0, -0.05, 0);
+  return gripBar(knuckle, anchor).center;
+}
+
+/** The side a resolved hand effector names, or null for anything else. */
+export function sideOf(effector: string): HandSide | null {
   const match = /_(left|right)$/.exec(effector);
   return match ? (match[1] as HandSide) : null;
 }

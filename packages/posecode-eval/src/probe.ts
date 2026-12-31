@@ -769,7 +769,7 @@ export function probeMovement(
     // Production visible-rig path: retarget the solved driver, then reconcile
     // the exact skinned surface with the floor exactly as Viewer.frame does.
     if (character) {
-      character.sync(m);
+      character.sync(m, info.grips);
       if (floorBound) character.reconcileFloor();
     }
     const finalBox = character
