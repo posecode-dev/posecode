@@ -12,12 +12,13 @@ import type {
   Axis,
   PosecodeIR,
   ReachTarget,
+  RhythmName,
   PinTarget,
   GripTarget,
   TimingMode,
 } from "posecode-parser";
 import { poseFor, type PoseSpec } from "./poses.js";
-import { SCAPULA_PAIRS } from "./scapula.js";
+import { SCAPULA_PAIRS, bladeEulerDeg } from "./scapula.js";
 
 const DEG = Math.PI / 180;
 
@@ -397,7 +398,7 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
         }) as EulerDegTuple;
         node.quaternion.copy(eulerToQuat(value));
       }
-      counterRotateShoulders(bonesUsed, bones);
+      poseShoulderGirdle(bonesUsed, bones, ir.rhythm);
       // Root facing/position use the scalar analogue of the joint squad spline:
       // cubic Hermite with time-aware centered tangents. This carries velocity
       // through `flow` waypoints instead of hitting every travel point with a
@@ -441,27 +442,38 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
 }
 
 /**
- * Scapula coupling: cancel each authored blade's rotation at its shoulder, so
- * the blade translates the arm without swinging it. Unlike the hip hinge this
- * cannot be baked into the keyframes: blade and shoulder turn about different
- * axes, so their Euler channels do not subtract, and interpolating a baked
- * pair would let the arm drift between keyframes.
+ * Shoulder-girdle coupling. Adds the rhythm's share to each blade, then cancels
+ * the blade's rotation at its shoulder, so it translates the arm without
+ * swinging it. Unlike the hip hinge this cannot be baked into the keyframes:
+ * blade and shoulder turn about different axes, so their Euler channels do not
+ * subtract, and interpolating a baked pair would let the arm drift between
+ * keyframes.
  */
-function counterRotateShoulders(
+function poseShoulderGirdle(
   bonesUsed: readonly string[],
   bones: Map<string, THREE.Object3D>,
+  rhythm: RhythmName | undefined,
 ): void {
   for (const pair of SCAPULA_PAIRS) {
-    if (!bonesUsed.includes(pair.scapula)) continue;
+    const authored = bonesUsed.includes(pair.scapula);
+    if (!authored && !rhythm) continue;
     const scapula = bones.get(pair.scapula);
     const shoulder = bones.get(pair.shoulder);
     if (!scapula || !shoulder) continue;
     // Nothing else rewrites an unauthored shoulder, so start it from neutral
     // rather than from the previous sample's counter-rotation.
     if (!bonesUsed.includes(pair.shoulder)) shoulder.quaternion.identity();
+    if (rhythm) {
+      const { x, y, z } = GIRDLE_EULER.setFromQuaternion(scapula.quaternion, "XYZ");
+      const target: EulerDegTuple = authored ? [x / DEG, y / DEG, z / DEG] : [0, 0, 0];
+      scapula.quaternion.copy(
+        eulerToQuat(bladeEulerDeg(pair.scapula, target, shoulder.quaternion, rhythm)),
+      );
+    }
     shoulder.quaternion.premultiply(scapula.quaternion.clone().invert());
   }
 }
+const GIRDLE_EULER = new THREE.Euler();
 
 function snapshot(curr: Map<string, EulerDegTuple>): Map<string, EulerDegTuple> {
   const out = new Map<string, EulerDegTuple>();

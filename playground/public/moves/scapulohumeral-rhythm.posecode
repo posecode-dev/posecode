@@ -1,0 +1,26 @@
+posecode exercise "Scapulohumeral rhythm"
+  rig humanoid
+  rhythm scapulohumeral
+  pose start = standing
+
+  step "Raise to the side" 2.4s flow:
+    shoulders: abduct 150
+    ground-lock: feet
+    cue "As the arms rise, the shoulder blades follow them"
+
+  step "Lower" 2.4s settle:
+    shoulders: abduct 0
+    ground-lock: feet
+    cue "Let the arms and the shoulder blades return together"
+
+  step "Raise to the front" 2.4s flow:
+    shoulders: flex 150
+    ground-lock: feet
+    cue "The same rhythm supports a forward raise"
+
+  step "Return" 2.4s settle:
+    shoulders: flex 0
+    ground-lock: feet
+    cue "Lower the arms to a tall, neutral posture"
+
+  repeat 3

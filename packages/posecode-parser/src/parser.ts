@@ -14,17 +14,20 @@ import {
   MOVEMENT_KINDS,
   AVATAR_NAMES,
   PROP_TYPES,
+  RHYTHM_NAMES,
+  type RhythmName,
   RIG_NAMES,
   START_POSE_NAMES,
   isMovementKind,
   isAvatarName,
   isPropType,
+  isRhythmName,
   isRigName,
   isStartPoseName,
 } from "./protocol.js";
 
 const GROUND_LOCK_EFFECTORS = new Set<string>(GROUND_LOCK_EFFECTOR_NAMES);
-const TOP_LEVEL_HEADS = new Set(["rig", "avatar", "prop", "clip", "pose", "repeat", "step"]);
+const TOP_LEVEL_HEADS = new Set(["rig", "avatar", "rhythm", "prop", "clip", "pose", "repeat", "step"]);
 
 export interface AstJointTarget {
   joint: string;
@@ -70,6 +73,8 @@ export interface AstDoc {
   rig: string;
   /** Optional hosted-character appearance, independent of the skeleton rig. */
   avatar?: string;
+  /** Opt-in automatic coupling (`rhythm scapulohumeral`). */
+  rhythm?: RhythmName;
   startPose?: string;
   /** Sparse joint targets layered over the selected built-in start pose. */
   startPoseOverrides: AstJointTarget[];
@@ -255,6 +260,20 @@ export function parseToAst(source: string): ParseAstResult {
           });
         } else {
           doc.avatar = avatar;
+        }
+        break;
+      }
+      case "rhythm": {
+        const rhythm = word(t[1]);
+        if (t.length !== 2 || !rhythm) {
+          errors.push({ line: ln.line, message: `expected \`rhythm ${RHYTHM_NAMES[0]}\`` });
+        } else if (!isRhythmName(rhythm)) {
+          errors.push({
+            line: ln.line,
+            message: `unknown rhythm "${rhythm}"; expected one of ${RHYTHM_NAMES.join(", ")}`,
+          });
+        } else {
+          doc.rhythm = rhythm;
         }
         break;
       }

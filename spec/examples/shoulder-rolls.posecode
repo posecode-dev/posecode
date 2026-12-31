@@ -2,22 +2,34 @@ posecode stretch "Shoulder rolls"
   rig humanoid
   pose start = standing
 
-  step "Lift & forward" 1.6s flow:
-    shoulders: flex 25
+  step "Forward" 0.7s flow:
+    scapulae: protract 16
+    forearms: pronate 80
+    ground-lock: feet
+    cue "Let the shoulders glide forward"
+
+  step "Up" 0.7s flow:
+    scapulae: protract 0
+    scapulae: elevate 26
+    chest: extend 4
+    forearms: pronate 80
+    ground-lock: feet
+    cue "Lift them toward the ears"
+
+  step "Back" 0.7s flow:
+    scapulae: retract 18
+    scapulae: elevate 0
     chest: extend 8
+    forearms: pronate 80
     ground-lock: feet
-    cue "Roll the shoulders up and forward"
+    cue "Draw the shoulder blades together"
 
-  step "Back & down" 1.6s flow:
-    shoulders: extend 20
-    chest: extend 12
+  step "Down" 0.7s flow:
+    scapulae: retract 0
+    scapulae: depress 8
+    chest: extend 4
+    forearms: pronate 80
     ground-lock: feet
-    cue "Squeeze the shoulder blades back and down"
+    cue "Slide them down the back"
 
-  step "Reset" 1.4s settle:
-    shoulders: flex 0
-    chest: flex 0
-    ground-lock: feet
-    cue "Return to a tall, neutral posture"
-
-  repeat 5
+  repeat 6

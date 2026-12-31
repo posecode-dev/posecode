@@ -838,6 +838,15 @@ The hosted playground currently uses an Adobe Mixamo character and one showcase 
 
 The renderer also includes a zero-asset procedural figure and accepts compatible humanoid GLB characters through `characterUrl`.
 
+### Shoulder blades (`scapulae`, `rhythm scapulohumeral`)
+
+`scapulae` takes `protract`, `retract`, `elevate`, and `depress`. A blade carries
+the shoulder joint and leaves the direction of the arm alone, so a shrug or a
+scapular push-up needs no shoulder or elbow target. For ordinary overhead work,
+the header line `rhythm scapulohumeral` makes each blade follow its arm instead.
+See [`scapular-push-up`](spec/examples/scapular-push-up.posecode) and
+[`scapulohumeral-rhythm`](spec/examples/scapulohumeral-rhythm.posecode).
+
 ### Multiple character appearances (`avatar avatar1` / `avatar2` / `avatar3`)
 
 All built-in characters use the same `rig humanoid` skeleton topology. An

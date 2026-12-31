@@ -21,6 +21,10 @@ export const START_POSE_NAMES = [
 ] as const;
 export type StartPoseName = (typeof START_POSE_NAMES)[number];
 
+/** Opt-in automatic couplings (`rhythm <name>`). */
+export const RHYTHM_NAMES = ["scapulohumeral"] as const;
+export type RhythmName = (typeof RHYTHM_NAMES)[number];
+
 export const PROP_TYPES = ["chair", "wall", "bar", "box", "dip-bars"] as const;
 export type PropType = (typeof PROP_TYPES)[number];
 
@@ -43,6 +47,10 @@ export function isRigName(value: string): value is RigName {
 
 export function isAvatarName(value: string): value is AvatarName {
   return (AVATAR_NAMES as readonly string[]).includes(value);
+}
+
+export function isRhythmName(value: string): value is RhythmName {
+  return (RHYTHM_NAMES as readonly string[]).includes(value);
 }
 
 export function isStartPoseName(value: string): value is StartPoseName {

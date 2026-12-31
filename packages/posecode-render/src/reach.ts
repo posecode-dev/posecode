@@ -1,6 +1,7 @@
 /** Reach-effector resolution and ROM-constrained IK shared by the viewer/tests. */
 import * as THREE from "three";
 import { eulerRomFor } from "posecode-parser";
+import { moveWrist, type HandSide } from "./arm-solver.js";
 import type { Mannequin } from "./mannequin.js";
 import { solveCCD, type JointLimits } from "./ik.js";
 import { readTrunkEuler } from "./scapula.js";
@@ -138,7 +139,15 @@ export function solveReachToPoint(
   }
 
   const before = joints.map((joint) => joint.quaternion.clone());
-  solveCCD({ joints, limits, effector, target }, 12);
+  const palm = targetName === "floor" ? /^hand_(left|right)$/.exec(effectorName) : null;
+  if (palm) {
+    // CCD may leave a different forearm roll on neighbouring frames. A palm laid
+    // on the floor shows that as a flip, so use the solver that stays near its
+    // starting pose; contacts.ts turns the hand afterwards.
+    moveWrist(m, palm[1] as HandSide, target);
+  } else {
+    solveCCD({ joints, limits, effector, target }, 12);
+  }
   for (let i = 0; i < joints.length; i++) {
     const solved = joints[i]!.quaternion.clone();
     joints[i]!.quaternion.slerpQuaternions(before[i]!, solved, safeWeight);

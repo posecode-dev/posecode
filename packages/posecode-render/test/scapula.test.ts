@@ -1,6 +1,6 @@
 /**
- * Shoulder-blade (scapula) bones. The DSL vocabulary for them does not exist
- * yet, so these tests build IR by hand from the bone ids and rig axes:
+ * Shoulder-blade (scapula) bones and the scapulohumeral rhythm. Rig-level tests
+ * build IR by hand so they can use angles the parser's ROM would clamp:
  * Y = protract/retract, Z = elevate/depress, right side unmirrored.
  */
 import { describe, expect, it } from "vitest";
@@ -222,6 +222,112 @@ describe("scapula exports", () => {
     const locals = manifest.keyframes.at(-1)!.localEulerDeg;
     const m = poseAt(ir, 1 - 1e-9);
     for (const id of ["scapula_left", "shoulder_left", "shoulder_right"]) {
+      const [x, y, z] = locals[id]!;
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * DEG, y * DEG, z * DEG, "XYZ"));
+      expect(q.angleTo(m.bones.get(id)!.quaternion), id).toBeLessThan(1e-4);
+    }
+  });
+});
+
+describe("scapula vocabulary", () => {
+  const document = (line: string, header = ""): PosecodeIR => {
+    const { ir, errors, warnings } = parse(
+      `posecode posture "P"\n  rig humanoid\n${header}  step "A" 1s flow:\n    ${line}\n`,
+    );
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([]);
+    return ir!;
+  };
+
+  it.each([
+    ["protract 20", "z", 1],
+    ["retract 20", "z", -1],
+    ["elevate 30", "y", 1],
+    ["depress 10", "y", -1],
+  ] as const)("scapulae: %s moves both shoulders the way it says", (action, axis, sign) => {
+    const neutral = poseAt(irWith([{}]), 0.999);
+    const moved = poseAt(document(`scapulae: ${action}`), 0.999);
+    for (const side of SIDES) {
+      const delta = pos(moved, `shoulder_${side}`).sub(pos(neutral, `shoulder_${side}`));
+      expect(delta[axis] * sign, side).toBeGreaterThan(0.015);
+    }
+  });
+});
+
+describe("rhythm scapulohumeral", () => {
+  const source = (body: string, rhythm: boolean): PosecodeIR => {
+    const { ir, errors } = parse(
+      `posecode posture "P"\n  rig humanoid\n${rhythm ? "  rhythm scapulohumeral\n" : ""}  step "A" 1s flow:\n${body}\n`,
+    );
+    expect(errors).toEqual([]);
+    return ir!;
+  };
+  const bladeDeg = (m: Mannequin, side: Side): { retract: number; elevate: number } => {
+    const e = new THREE.Euler().setFromQuaternion(m.bones.get(`scapula_${side}`)!.quaternion, "XYZ");
+    const sign = side === "left" ? 1 : -1;
+    return { retract: (sign * e.y) / DEG, elevate: (sign * e.z) / DEG };
+  };
+
+  it("is off by default", () => {
+    const m = poseAt(source("    shoulders: abduct 150", false), 0.999999);
+    expect(m.bones.get("scapula_left")!.quaternion.angleTo(new THREE.Quaternion())).toBeLessThan(1e-9);
+  });
+
+  it.each([
+    ["shoulders: abduct 120", 16, 6],
+    ["shoulders: flex 120", 16, 6],
+    ["shoulders: flex 60", 8, 3],
+    ["shoulders: abduct 180", 16, 6],
+  ])("%s carries the blades by the cited share", (line, retract, elevate) => {
+    const m = poseAt(source(`    ${line}`, true), 0.999999);
+    for (const side of SIDES) {
+      const blade = bladeDeg(m, side);
+      expect(blade.retract, side).toBeCloseTo(retract, 1);
+      expect(blade.elevate, side).toBeCloseTo(elevate, 1);
+    }
+  });
+
+  it("moves only the blade of the arm that rises", () => {
+    const m = poseAt(source("    shoulder_left: abduct 120", true), 0.999999);
+    expect(bladeDeg(m, "left").retract).toBeCloseTo(16, 1);
+    expect(bladeDeg(m, "right").retract).toBeCloseTo(0, 5);
+  });
+
+  it("adds to authored blade targets and stays inside their ROM", () => {
+    const m = poseAt(source("    shoulders: abduct 120\n    scapulae: retract 12\n    scapulae: elevate 10", true), 0.999999);
+    expect(bladeDeg(m, "left").retract).toBeCloseTo(20, 1);
+    expect(bladeDeg(m, "left").elevate).toBeCloseTo(16, 1);
+  });
+
+  it("keeps the arm pointing where it was authored, on repeated samples too", () => {
+    const body = "    shoulders: abduct 140\n    elbows: flex 20";
+    const plain = poseAt(source(body, false), 0.7);
+    const m = buildMannequin();
+    const timeline = buildTimeline(source(body, true));
+    for (const time of [0.2, 0.9, 0.7]) timeline.sample(time, m.bones);
+    m.root.updateMatrixWorld(true);
+    for (const side of SIDES) {
+      expect(quat(plain, `elbow_${side}`).angleTo(quat(m, `elbow_${side}`))).toBeLessThan(1e-6);
+    }
+  });
+
+  it("does not claim blades or unauthored shoulders as authored", () => {
+    const { bonesUsed } = buildTimeline(source("    knees: flex 20", true));
+    expect(bonesUsed).not.toContain("shoulder_left");
+  });
+
+  it("reaches the BVH, glTF, and UniMate exports", () => {
+    const ir = source("    shoulders: abduct 120", true);
+    const { clip } = buildAnimatedRig(ir);
+    const track = clip.tracks.find((t) => t.name === "scapula_left.quaternion");
+    expect(track).toBeDefined();
+    const peak = Math.min(...[...track!.values].filter((_, i) => i % 4 === 3));
+    expect(peak).toBeLessThan(0.995);
+    expect(exportBVH(ir)).not.toBe(exportBVH(source("    shoulders: abduct 120", false)));
+
+    const locals = buildUniMateConstraintManifest(ir).keyframes.at(-1)!.localEulerDeg;
+    const m = poseAt(ir, 1 - 1e-9);
+    for (const id of ["scapula_left", "scapula_right", "shoulder_left", "shoulder_right"]) {
       const [x, y, z] = locals[id]!;
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * DEG, y * DEG, z * DEG, "XYZ"));
       expect(q.angleTo(m.bones.get(id)!.quaternion), id).toBeLessThan(1e-4);

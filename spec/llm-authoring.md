@@ -23,7 +23,7 @@ Never let a cue claim a contact, direction, or body side that the commands do
 not encode.
 
 If the request requires an unsupported capability—free flight, two people,
-arbitrary equipment, exact sign language, or detailed scapular/facial motion—do
+arbitrary equipment, exact sign language, or facial motion—do
 not fabricate a convincing-sounding document. Reply with one short sentence
 beginning `Posecode cannot yet represent...` and name the missing capability.
 
@@ -110,6 +110,7 @@ posecode exercise "Movement name"
 ```
 posecode <kind> "<Name>"          # kind = exercise | stretch | posture
   rig humanoid
+  rhythm scapulohumeral        # optional: shoulder blades follow the arms as they rise
   prop <type>                  # optional: chair | wall | bar | box | dip-bars (repeatable)
   pose start = <pose>          # neutral | standing | first-position | plank | supine | prone | seated
   # Or append `:` and indent sparse joint overrides beneath it:
@@ -223,6 +224,7 @@ Do not infer new words from anatomy or English. Use only these canonical names.
 - Kinds: `exercise | stretch | posture`
 - Rig: `humanoid`
 - Optional avatar appearance: `avatar1 | avatar2 | avatar3`
+- Optional rhythm: `scapulohumeral`
 - Start poses: `neutral | standing | first-position | plank | supine | prone | seated`
 - Timing modes: `flow | settle | drive | snap | linear`
 - Props: `chair | wall | bar | box | dip-bars`
@@ -231,6 +233,7 @@ Do not infer new words from anatomy or English. Use only these canonical names.
 
 | Joint names | Allowed actions |
 | --- | --- |
+| `scapulae`, `scapula_left`, `scapula_right` | `protract retract elevate depress` |
 | `shoulders`, `shoulder_left`, `shoulder_right` | `flex extend abduct adduct rotate-in rotate-out` |
 | `elbows`, `forearms`, `elbow_left`, `elbow_right` | `flex extend supinate pronate` |
 | `wrists`, `wrist_left`, `wrist_right` | `flex extend abduct adduct` |
@@ -280,7 +283,7 @@ anchor, such as `grip: hand_left bar_left`.
 
 ## Joints
 
-`neck head spine chest pelvis` and (singular or plural) `shoulders elbows
+`neck head spine chest pelvis` and (singular or plural) `scapulae shoulders elbows
 forearms wrists hips knees ankles`. `forearms` is an anatomical alias for the
 two elbow bones when authoring palm roll. Plural names move both sides symmetrically; use
 `elbow_left` etc. for one side. Fingers: `fingers` (or `fingers_left` /
@@ -298,6 +301,10 @@ two elbow bones when authoring palm roll. Plural names move both sides symmetric
   thighs and `pronate 0` faces them forward. Shoulder/elbow pose still affects
   the final world-facing direction. Since targets are absolute, `pronate 0`
   and `supinate 0` resolve to the same zero-angle reference.
+- `protract` / `retract`: slide the shoulder blades forward around the ribs /
+  squeeze them back toward the spine (`scapulae` only, up to 20°)
+- `elevate` / `depress`: shrug the shoulder blades up (to 30°) / draw them down
+  (to 10°). A blade carries the shoulder but never swings the arm.
 - `dorsiflex` / `plantarflex`: ankle up / down
 - `hinge`: **hip hinge** (on `pelvis` only): tip the torso forward over the
   hips with a flat back, legs staying planted. Use this, not spinal `flex`,
@@ -509,7 +516,32 @@ posecode exercise "Body-weight hip hinge"
 - **Grips**: `grip: hands bar` or `grip: hands bars` is the dedicated two-hand
   prop contact. It assigns separate left/right anchors, solves both arms, and
   closes the fingers. Declare `prop bar` or `prop dip-bars` first. Prefer this
-  to multiple pins for a pull-up, hang, or dip.
+  to multiple pins for a pull-up, hang, or dip. On an overhead bar
+  `elbows: pronate 80` gives an overhand grip (pull-up) and `elbows: supinate 0`
+  an underhand grip (chin-up).
+- **Shoulder blades**: author `scapulae` when the blades are the point of the
+  movement: a shrug, a scapular push-up, a prone Y/T/A raise, or the set at the
+  start of a pull-up. Keep the elbows and shoulders still in those phases so the
+  blades do the work. For ordinary overhead work, add the header line
+  `rhythm scapulohumeral` instead and leave `scapulae` out. It is off by default.
+
+  ```posecode
+  posecode exercise "Scapular push-up"
+    rig humanoid
+    pose start = plank
+
+    step "Sink" 1.3s settle:
+      scapulae: retract 20
+      ground-lock: hands, feet
+      cue "Keep the elbows straight and let the chest sink"
+
+    step "Push away" 1.3s settle:
+      scapulae: protract 20
+      ground-lock: hands, feet
+      cue "Press the floor away and spread the shoulder blades"
+
+    repeat 8
+  ```
 - **Dance turnout**: `pose start = first-position` for ballet movements that
   must keep the legs externally rotated without twisting planted feet
 - **Lying / seated**: `pose start = supine | prone | seated` for floor and mat

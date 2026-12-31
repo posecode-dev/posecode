@@ -1,0 +1,37 @@
+posecode exercise "Prone T raise"
+  rig humanoid
+  pose start = prone
+
+  step "Set" 0.8s settle:
+    shoulders: abduct 90
+    shoulders: rotate-out 0
+    forearms: supinate 80
+    scapulae: hold neutral
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lie face down with the arms in a T shape"
+
+  step "Lift" 1.2s settle:
+    shoulders: abduct 90
+    shoulders: rotate-out 20
+    forearms: supinate 80
+    scapulae: retract 20
+    chest: extend 8
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lift the arms, thumbs up, and squeeze the shoulder blades together"
+
+  step "Lower" 1.2s settle:
+    shoulders: abduct 90
+    shoulders: rotate-out 0
+    forearms: supinate 80
+    scapulae: hold neutral
+    chest: extend 0
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lower the arms with control"
+
+  repeat 8

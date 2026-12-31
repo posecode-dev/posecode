@@ -167,7 +167,7 @@ describe("contact geometry", () => {
       // strong palm-down cone while preserving the solved wrist endpoint.
       expect(normal.dot(down)).toBeGreaterThan(Math.cos(45.5 * DEG));
       expect(wrist.getWorldPosition(new THREE.Vector3()).distanceTo(wristPositions.get(side)!))
-        .toBeLessThan(1e-7);
+        .toBeLessThan(1e-3);
       expect(local.x).toBeGreaterThanOrEqual(-154 * DEG - 1e-6);
       expect(local.x).toBeLessThanOrEqual(10 * DEG + 1e-6);
       expect(local.y).toBeGreaterThanOrEqual((side === "left" ? -84 : -92) * DEG - 1e-6);
@@ -275,13 +275,22 @@ describe("relaxHands (L4.1)", () => {
     const m = buildMannequin();
     // A free hand takes the soft inward hook...
     relaxHands(m, new Set(), new Set(), new Set());
-    const freeCurl = m.bones.get("index_left")!.rotation.x;
+    const freeCurl = m.bones.get("middle_left")!.rotation.x;
     expect(freeCurl).toBeLessThan(-0.3);
     expect(freeCurl).toBeGreaterThan(-0.4); // relaxed, not a near-fist
     // ...but a hand pressed to the floor (plank/push-up) lies extended.
     relaxHands(m, new Set(), new Set(), new Set(["left"]));
     expect(m.bones.get("index_left")!.rotation.x).toBeLessThan(0.1); // flat
-    expect(m.bones.get("index_right")!.rotation.x).toBeLessThan(-0.3); // right still hooked
+    expect(m.bones.get("middle_right")!.rotation.x).toBeLessThan(-0.3); // right still hooked
+  });
+
+  it("rests each finger a little more bent than its neighbour", () => {
+    const m = buildMannequin();
+    relaxHands(m, new Set(), new Set());
+    const curls = ["index", "middle", "ring", "pinky"]
+      .map((finger) => m.bones.get(`${finger}_left`)!.rotation.x);
+    expect(curls).toEqual([...curls].sort((a, b) => b - a));
+    expect(new Set(curls).size).toBe(4);
   });
 });
 

@@ -14,9 +14,10 @@ import type {
   PinTarget,
   PosecodeIR,
   ReachTarget,
+  RhythmName,
 } from "posecode-parser";
 import { poseFor } from "./poses.js";
-import { SCAPULA_PAIRS, counterRotatedShoulderDeg } from "./scapula.js";
+import { SCAPULA_PAIRS, bladeEulerDeg, counterRotatedShoulderDeg, degToQuat } from "./scapula.js";
 
 export const UNIMATE_CONSTRAINT_SCHEMA = "posecode.unimate.constraints.v1" as const;
 
@@ -170,6 +171,7 @@ export function buildUniMateConstraintManifest(
       baseRotation,
       0,
       emptyConstraints(),
+      ir.rhythm,
     ),
   ];
   const clips: UniMatePromptClip[] = [];
@@ -209,6 +211,7 @@ export function buildUniMateConstraintManifest(
           pins: phase.pins.map((target) => ({ ...target })),
           grips: phase.grips.map((target) => ({ ...target })),
         },
+        ir.rhythm,
       ),
     );
 
@@ -294,6 +297,7 @@ function makeKeyframe(
   rotationDeg: EulerTuple,
   yawDeg: number,
   constraints: UniMateConstraintSet,
+  rhythm: RhythmName | undefined,
 ): UniMateConstraintKeyframe {
   const pose = new Map<string, EulerTuple>();
   for (const [bone, euler] of authored) pose.set(bone, [...euler]);
@@ -308,11 +312,14 @@ function makeKeyframe(
     }
   }
 
-  // Match the renderer's blade coupling: the arm keeps its trunk-relative angle.
+  // Match the renderer's girdle coupling: the blade follows any rhythm, and the
+  // arm keeps its trunk-relative angle.
   for (const { scapula, shoulder } of SCAPULA_PAIRS) {
-    const blade = authored.get(scapula);
-    if (!blade?.some((degrees) => degrees !== 0)) continue;
-    pose.set(shoulder, counterRotatedShoulderDeg(blade, authored.get(shoulder) ?? [0, 0, 0]));
+    const arm = authored.get(shoulder) ?? [0, 0, 0];
+    const blade = bladeEulerDeg(scapula, authored.get(scapula) ?? [0, 0, 0], degToQuat(arm), rhythm);
+    if (blade.every((degrees) => degrees === 0)) continue;
+    pose.set(scapula, blade);
+    pose.set(shoulder, counterRotatedShoulderDeg(blade, arm));
   }
 
   return {

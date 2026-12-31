@@ -32,6 +32,7 @@ import {
   torsoForwardPitchDeg,
   torsoPitchDeg,
 } from "./metrics.js";
+import { UPPER_LIMB_CHECKS } from "./upper-limb-checks.js";
 
 export interface CheckOutcome {
   id: string;
@@ -731,4 +732,5 @@ export const MOVEMENT_CHECKS: MovementChecks[] = [
       phaseCheck("pelvis-remains-supported", "Lift", (p) => heightOf(p, "pelvis"), (v) => v < 0.16, "pelvis < 0.16m"),
     ],
   },
+  ...UPPER_LIMB_CHECKS,
 ];

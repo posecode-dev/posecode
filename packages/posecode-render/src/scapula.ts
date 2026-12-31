@@ -13,6 +13,7 @@
  */
 
 import * as THREE from "three";
+import { eulerRomFor, type RhythmName } from "posecode-parser";
 
 const DEG = Math.PI / 180;
 
@@ -53,14 +54,57 @@ export function writeTrunkEuler(joint: THREE.Object3D, euler: THREE.Euler): void
   if (frame) joint.quaternion.premultiply(frame.invert());
 }
 
+/**
+ * Scapulohumeral rhythm (`rhythm scapulohumeral`). Bone-pin measurements put
+ * the clavicle's share of raising the arm at 16° of retraction and 6° of
+ * elevation, averaged over flexion, scapular-plane and coronal abduction
+ * (Ludewig et al., J Bone Joint Surg Am 2009;91:378-389). The paper plots to
+ * 120° of humeral elevation; ramping linearly to that angle, and holding from
+ * there, is this renderer's simplification.
+ */
+const RHYTHM_RETRACT_DEG = 16;
+const RHYTHM_ELEVATE_DEG = 6;
+const RHYTHM_FULL_AT = 120 * DEG;
+
+const ARM_DOWN = new THREE.Vector3(0, -1, 0);
+
+/**
+ * Blade angles (XYZ degrees) for one side: the authored target plus, with a
+ * rhythm, the share that follows the arm. `arm` is the shoulder's rotation
+ * relative to the trunk. The sum stays inside the blade's configured ROM.
+ */
+export function bladeEulerDeg(
+  scapulaId: string,
+  authored: readonly [number, number, number],
+  arm: THREE.Quaternion,
+  rhythm: RhythmName | undefined,
+): [number, number, number] {
+  const rom = eulerRomFor(scapulaId);
+  if (!rhythm || !rom) return [...authored];
+  const direction = ARM_DOWN.clone().applyQuaternion(arm);
+  // An arm drawn back behind the trunk is extension, not elevation.
+  const inFront = 1 + Math.min(0, direction.z);
+  const share = Math.min(1, direction.angleTo(ARM_DOWN) / RHYTHM_FULL_AT) * inFront;
+  const mirror = scapulaId.endsWith("_left") ? 1 : -1;
+  const [x, y, z] = authored;
+  return [
+    x,
+    THREE.MathUtils.clamp(y + mirror * RHYTHM_RETRACT_DEG * share, rom.y.min, rom.y.max),
+    THREE.MathUtils.clamp(z + mirror * RHYTHM_ELEVATE_DEG * share, rom.z.min, rom.z.max),
+  ];
+}
+
+/** XYZ Euler degrees to a quaternion. */
+export function degToQuat([x, y, z]: readonly [number, number, number]): THREE.Quaternion {
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(x * DEG, y * DEG, z * DEG, "XYZ"));
+}
+
 /** `blade⁻¹ · shoulder` as XYZ Euler degrees, for keyframe-only exporters. */
 export function counterRotatedShoulderDeg(
   scapulaDeg: readonly [number, number, number],
   shoulderDeg: readonly [number, number, number],
 ): [number, number, number] {
-  const toQuat = ([x, y, z]: readonly [number, number, number]): THREE.Quaternion =>
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(x * DEG, y * DEG, z * DEG, "XYZ"));
-  const local = toQuat(scapulaDeg).invert().multiply(toQuat(shoulderDeg));
+  const local = degToQuat(scapulaDeg).invert().multiply(degToQuat(shoulderDeg));
   const euler = new THREE.Euler().setFromQuaternion(local, "XYZ");
   return [euler.x / DEG, euler.y / DEG, euler.z / DEG];
 }

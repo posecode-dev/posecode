@@ -126,6 +126,20 @@ describe("character retargeting", () => {
     expect(hand.y).toBeLessThan(elbow.y - 0.1);
   });
 
+  it("lowers the arms without wringing the forearms or hands", () => {
+    // The rig arrives straight, so only the shoulder should turn: any roll
+    // added at the elbow or wrist pinches the skinned mesh there.
+    const scene = makeTposeSkeleton();
+    rigCharacter(scene);
+    const identity = new THREE.Quaternion();
+    for (const side of ["Left", "Right"]) {
+      for (const joint of ["ForeArm", "Hand", "HandIndex1", "HandMiddle1", "HandPinky1"]) {
+        const node = scene.getObjectByName(`mixamorig${side}${joint}`)!;
+        expect(node.quaternion.angleTo(identity) / DEG, `${side}${joint}`).toBeLessThan(25);
+      }
+    }
+  });
+
   it("keeps the skeletons congruent under an arbitrary posed frame", () => {
     const char = rigCharacter(makeTposeSkeleton());
     const driver = buildMannequin(undefined, char.proportions);

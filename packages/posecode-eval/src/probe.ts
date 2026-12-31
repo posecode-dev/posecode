@@ -40,14 +40,16 @@ import {
   relaxHands,
   swingArms,
   aimHead,
+  gripContactPoint,
   groundFigure,
   isDipBarGrip,
   levelPlantedFeet,
+  needsSupportRefinement,
   prepareGripFrames,
   propContactExemptions,
   reachChain,
   resolvePropContacts,
-  solveCCD,
+  solveGrips,
   solveReachToPoint,
   wrapGrip,
   type Character,
@@ -319,6 +321,7 @@ export function probeMovement(
     ir.phases[0]?.reaches ?? [],
     ir.phases[0]?.pins ?? [],
     ir.phases[0]?.groundLock ?? [],
+    authoredFingers,
   );
   depenetrate(m);
   groundFigure(m);
@@ -511,27 +514,22 @@ export function probeMovement(
   };
 
   const applyGrips = (grips: readonly GripTarget[]): PendingContact[] => {
-    prepareGripFrames(m, grips);
-    const contacts: PendingContact[] = [];
-    const solvable: Array<{
-      contact: PendingContact;
-      effector: THREE.Object3D;
-      point: THREE.Vector3;
-    }> = [];
-    for (const grip of grips) {
+    const resolveGrip = ({ anchor, effector }: GripTarget) =>
+      resolveTarget(anchor, effector)
+        ?? resolveTarget(anchor.replace(/_(left|right)$/, ""), effector);
+    const contacts = grips.map((grip): PendingContact => {
       const effectorBone = getEffectorId(grip.effector);
-      const effector = m.bones.get(effectorBone);
-      if (!effector) {
-        contacts.push(unsupported("grip", grip.effector, grip.anchor, effectorBone, `unknown effector bone "${effectorBone}"`));
-        continue;
+      if (!m.bones.has(effectorBone)) {
+        return unsupported("grip", grip.effector, grip.anchor, effectorBone, `unknown effector bone "${effectorBone}"`);
       }
-      const resolved = resolveTarget(grip.anchor, grip.effector)
-        ?? resolveTarget(grip.anchor.replace(/_(left|right)$/, ""), grip.effector);
+      const resolved = resolveGrip(grip);
       if (!resolved) {
-        contacts.push(unsupported("grip", grip.effector, grip.anchor, effectorBone, `unknown anchor "${grip.anchor}"`));
-        continue;
+        return unsupported("grip", grip.effector, grip.anchor, effectorBone, `unknown anchor "${grip.anchor}"`);
       }
-      const contact: PendingContact = {
+      if (reachChain(m, grip.effector).joints.length === 0) {
+        return unsupported("grip", grip.effector, grip.anchor, effectorBone, "production IK unsupported: unsupported effector");
+      }
+      return {
         kind: "grip",
         effector: grip.effector,
         target: grip.anchor,
@@ -539,36 +537,8 @@ export function probeMovement(
         weight: 1,
         targetRef: resolved.ref,
       };
-      contacts.push(contact);
-      solvable.push({ contact, effector, point: resolved.point });
-    }
-    if (solvable.length > 0) {
-      const delta = new THREE.Vector3();
-      for (const item of solvable) {
-        delta.add(item.point.clone().sub(item.effector.getWorldPosition(new THREE.Vector3())));
-      }
-      m.root.position.add(delta.multiplyScalar(1 / solvable.length));
-      m.root.updateMatrixWorld(true);
-    }
-    for (const item of solvable) {
-      const { joints, limits } = reachChain(m, item.contact.effector);
-      if (joints.length === 0) {
-        item.contact.reason = "production IK unsupported: unsupported effector";
-        item.contact.targetRef = null;
-        continue;
-      }
-      if (isDipBarGrip(item.contact.target)) {
-        // Viewer parity: keep the elbow's axial solution fixed so a dip-bar
-        // palm cannot flip between or away from the parallel rails.
-        for (let i = 0; i < joints.length; i++) {
-          if (!joints[i]!.name.startsWith("elbow_")) continue;
-          const limit = limits[i];
-          if (limit) limits[i] = { ...limit, y: [0, 0] };
-        }
-      }
-      solveCCD({ joints, limits, effector: item.effector, target: item.point }, 12);
-    }
-    alignGripFrames(m, grips);
+    });
+    solveGrips(m, grips, (grip) => resolveGrip(grip)?.point ?? null);
     wrapGrip(m, grips);
     m.root.updateMatrixWorld(true);
     return contacts;
@@ -626,8 +596,10 @@ export function probeMovement(
       // surfaces (sole/glute/knuckle offsets differ from raw skinned joint
       // origins). The visible character is sampled separately below for actual
       // skeleton geometry and exact skinned-mesh floor bounds.
-      const effectorPoint = m.bones.get(contact.effectorBone)
-        ?.getWorldPosition(new THREE.Vector3()) ?? null;
+      // A grip holds the bar in the closed fist, not at the wrist joint.
+      const effectorPoint = contact.kind === "grip"
+        ? gripContactPoint(m, { effector: contact.effector, anchor: contact.target })
+        : m.bones.get(contact.effectorBone)?.getWorldPosition(new THREE.Vector3()) ?? null;
       let targetPoint: THREE.Vector3 | null = null;
       if (contact.targetRef?.kind === "fixed") {
         targetPoint = contact.targetRef.point.clone();
@@ -734,7 +706,7 @@ export function probeMovement(
       fistSidesOf(info.reaches, info.pins, info.groundLock),
       authoredFingers,
     );
-    alignFloorContacts(m, info.reaches, info.pins, info.groundLock);
+    alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
     // Self-collision resolution, then contact solving (same order as the viewer).
     depenetrate(m);
     // Mirror the viewer's per-frame anchors: captured targets carried along
@@ -768,7 +740,7 @@ export function probeMovement(
     ]));
     const propPush: Vec3 = [m.root.position.x - prePush.x, 0, m.root.position.z - prePush.z];
     reachContacts = applyReaches(info.reaches);
-    alignFloorContacts(m, info.reaches, info.pins, info.groundLock);
+    alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
     // Plantigrade correction (viewer parity): flatten planted soles. This lifts
     // the foot mesh a little, so it must run BEFORE the floor clamp reconciles.
     levelPlantedFeet(m, info.groundLock);
@@ -776,11 +748,11 @@ export function probeMovement(
     // Production bounded multi-contact refinement: a limb reach runs after
     // ground-lock and can alter which mesh point is lowest. Replant the root
     // support, then solve the independent limbs once more before floor safety.
-    if (info.groundLock.length > 0 && info.reaches.length > 0) {
+    if (needsSupportRefinement(info)) {
       for (let refinement = 0; refinement < 3; refinement++) {
         applyGroundLock(m, info.groundLock, anchors);
         reachContacts = applyReaches(info.reaches);
-        alignFloorContacts(m, info.reaches, info.pins, info.groundLock);
+        alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
         enforceContactRom(m);
       }
     }
@@ -881,7 +853,7 @@ export function probeMovement(
         authoredFingers,
         floorHandSidesOf(info.reaches, info.pins, info.groundLock),
       );
-      alignFloorContacts(m, info.reaches, info.pins, info.groundLock);
+      alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
       depenetrate(m);
 
       const anchors = new Map<string, THREE.Vector3>();
@@ -910,16 +882,16 @@ export function probeMovement(
         m.root.position.z - prePush.z,
       ];
       applyReaches(info.reaches);
-      alignFloorContacts(m, info.reaches, info.pins, info.groundLock);
+      alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
       levelPlantedFeet(m, info.groundLock);
       swingArms(m, authoredShoulders, constrainedHandSides);
       applyLookAt(info);
       enforceContactRom(m);
-      if (info.groundLock.length > 0 && info.reaches.length > 0) {
+      if (needsSupportRefinement(info)) {
         for (let refinement = 0; refinement < 3; refinement++) {
           applyGroundLock(m, info.groundLock, anchors);
           applyReaches(info.reaches);
-          alignFloorContacts(m, info.reaches, info.pins, info.groundLock);
+          alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
           enforceContactRom(m);
         }
       }

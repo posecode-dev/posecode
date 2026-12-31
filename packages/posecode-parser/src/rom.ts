@@ -20,6 +20,19 @@ type ActionLimits = Record<string, RomLimit>;
 
 /** Keyed by joint type (see joints.boneType). */
 const ROM: Record<string, ActionLimits> = {
+  // --- Shoulder girdle ---
+  // Rotation of the clavicle at the breastbone, from rest; NOT the blade's own
+  // tilt or upward rotation. Published ranges vary and are mostly combined:
+  // elevation+depression 40° and protraction+retraction 35° (Kenhub), 30–40°
+  // and 30–35° (WikiMSK, after Nordin & Frankel 2012). Per direction, secondary
+  // sources give 15–30° of protraction and of retraction and 10–15° of
+  // depression. These bounds sit inside those ranges. See spec/SPEC.md §4.
+  scapula: {
+    protract: { min: 0, max: 20 },
+    retract: { min: 0, max: 20 },
+    elevate: { min: 0, max: 30 },
+    depress: { min: 0, max: 10 },
+  },
   // --- Upper extremity (research Table 1) ---
   shoulder: {
     flex: { min: 0, max: 180 }, // flexion (lifting up)

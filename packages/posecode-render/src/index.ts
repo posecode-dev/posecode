@@ -54,6 +54,7 @@ import {
   formFists,
   isDipBarGrip,
   levelPlantedFeet,
+  needsSupportRefinement,
   prepareGripFrames,
   wrapGrip,
   relaxHands,
@@ -64,11 +65,10 @@ import {
   REACH_TOLERANCE,
   effectorBoneId,
   missingReachTarget,
-  reachChain,
   solveReachToPoint,
   type ReachResidual,
 } from "./reach.js";
-import { solveCCD } from "./ik.js";
+import { solveGrips } from "./hands.js";
 
 const DEG = Math.PI / 180;
 /** Live diagnostics match the playground warning refresh cadence (~5Hz). */
@@ -760,59 +760,17 @@ export function createViewer(
   }
 
   /**
-   * Bar grips: unlike a pin (body translate only), a grip makes each hand hold
-   * the bar. (1) Translate the body by the average wrist→anchor delta — the
-   * authored elbow flex raises the wrists, so the body rises: the pull-up. (2)
-   * Per-hand arm IK drives each wrist exactly onto its own two-point anchor
-   * (`bar_left`/`bar_right`), so the hands grip shoulder-width and the arms angle
-   * naturally instead of pointing straight up. (3) Wrap the fingers round the bar.
+   * Bar grips: unlike a pin (body translate only), a grip makes each hand HOLD
+   * the bar. The body is translated by the average hand→anchor delta (authored
+   * elbow flex raises the hands, so the body rises: the pull-up), and per-hand
+   * arm IK closes what is left. What lands on the anchor is the centre of the
+   * closed fist, not the wrist. See `solveGrips`.
    */
   function applyGrips(grips: GripTarget[]): void {
     if (grips.length === 0) return;
-    // Dip support begins from a deterministic untwisted forearm frame; doing
-    // this before translation/IK means the later wrist target remains exact.
-    prepareGripFrames(mannequin, grips);
-    const resolveGrip = (anchor: string, effectorName: string): THREE.Vector3 | null =>
-      resolveReachTarget(anchor, effectorName) ??
-      resolveReachTarget(anchor.replace(/_(left|right)$/, ""), effectorName);
-    // 1. Body translate (the vertical pull).
-    const delta = new THREE.Vector3();
-    let n = 0;
-    for (const g of grips) {
-      const effectorBone = effectorBoneId(g.effector);
-      const effector = mannequin.bones.get(effectorBone);
-      if (!effector) continue;
-      const target = resolveGrip(g.anchor, g.effector);
-      if (!target) continue;
-      delta.add(target.clone().sub(effector.getWorldPosition(new THREE.Vector3())));
-      n++;
-    }
-    if (n > 0) {
-      mannequin.root.position.add(delta.multiplyScalar(1 / n));
-      mannequin.root.updateMatrixWorld(true);
-    }
-    // 2. Per-hand arm IK onto each grip point (ROM-clamped via reachChain).
-    for (const g of grips) {
-      const effectorBone = effectorBoneId(g.effector);
-      const effector = mannequin.bones.get(effectorBone);
-      if (!effector) continue;
-      const target = resolveGrip(g.anchor, g.effector);
-      if (!target) continue;
-      const { joints, limits } = reachChain(mannequin, g.effector);
-      if (joints.length === 0) continue;
-      if (isDipBarGrip(g.anchor)) {
-        // Keep forearm twist stable while CCD positions the hand. Otherwise
-        // equally-valid axial solutions flip palms between/away from the rails.
-        for (let i = 0; i < joints.length; i++) {
-          if (!joints[i]!.name.startsWith("elbow_")) continue;
-          const limit = limits[i];
-          if (limit) limits[i] = { ...limit, y: [0, 0] };
-        }
-      }
-      solveCCD({ joints, limits, effector, target }, 12);
-    }
-    // 3. Stable contact frame followed by an anatomically signed finger wrap.
-    alignGripFrames(mannequin, grips);
+    solveGrips(mannequin, grips, ({ anchor, effector }) =>
+      resolveReachTarget(anchor, effector) ??
+      resolveReachTarget(anchor.replace(/_(left|right)$/, ""), effector));
     wrapGrip(mannequin, grips);
   }
 
@@ -930,7 +888,7 @@ export function createViewer(
       // Establish the intended palm/knuckle surface BEFORE any floor target is
       // measured. The post-IK pass below restores the same frame after parent
       // joints move, keeping contact-surface height consistent at both ends.
-      alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock);
+      alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock, authoredFingers);
       // Self-collision: nudge limbs out of the body BEFORE contact solving so
       // ground-lock and pins see the corrected pose (same order as load()).
       depenetrate(mannequin);
@@ -954,7 +912,7 @@ export function createViewer(
       // bug. Ground-lock and pins have already fixed the root placement that
       // floor/landmark targets resolve against.
       applyReaches(info.reaches);
-      alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock);
+      alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock, authoredFingers);
       // Plantigrade correction: keep planted soles flat to the floor so grounded
       // lower-body poses (squat, lunge, deadlift) don't balance on the toes.
       // Runs before the floor clamp so the leveled sole is what rests on y=0.
@@ -971,7 +929,7 @@ export function createViewer(
       // replant the root support, then re-solve the independent limbs. Without
       // this bounded refinement, the global floor safety clamp could rescue a
       // reached knee/hand by lifting the declared planted foot several cm.
-      if (info.groundLock.length > 0 && info.reaches.length > 0) {
+      if (needsSupportRefinement(info)) {
         for (let refinement = 0; refinement < 3; refinement++) {
           applyGroundLockTo(
             mannequin,
@@ -979,7 +937,7 @@ export function createViewer(
             frameAnchors(info.rootYaw, info.rootOffset),
           );
           applyReaches(info.reaches);
-          alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock);
+          alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock, authoredFingers);
           enforceContactRom(mannequin);
         }
       }
@@ -1194,6 +1152,7 @@ export function createViewer(
         initialPhase?.reaches ?? [],
         initialPhase?.pins ?? [],
         initialPhase?.groundLock ?? [],
+        authoredFingers,
       );
       depenetrate(mannequin);
       groundFigureOf(mannequin);
@@ -1314,6 +1273,7 @@ export function createViewer(
           initialPhase?.reaches ?? [],
           initialPhase?.pins ?? [],
           initialPhase?.groundLock ?? [],
+          authoredFingers,
         );
         mannequin.root.position.copy(baseRootPos);
         mannequin.root.quaternion.copy(baseRootQuat);
@@ -1702,6 +1662,7 @@ export {
   enforceContactRom,
   formFists,
   levelPlantedFeet,
+  needsSupportRefinement,
   relaxHands,
   swingArms,
   aimHead,
@@ -1709,6 +1670,7 @@ export {
   type BodySide,
   type FootContactMeasurement,
 } from "./contacts.js";
+export { gripContactPoint, solveGrips } from "./hands.js";
 export type { PhaseSegment } from "./timeline.js";
 export { exportBVH, type BvhExportOptions } from "./bvh.js";
 export { exportGLTF, buildAnimatedRig, type GltfExportOptions } from "./gltf.js";
