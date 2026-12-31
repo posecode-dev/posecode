@@ -49,7 +49,12 @@ import {
   propContactExemptions,
   reachChain,
   resolvePropContacts,
+  handHolds,
+  legHoldingHands,
+  reachContactPoint,
+  reachLandmarkPoint,
   solveGrips,
+  type HeldGrip,
   solveReachToPoint,
   wrapGrip,
   type Character,
@@ -426,22 +431,23 @@ export function probeMovement(
   };
 
   const applyLookAt = (info: {
-    grips: readonly GripTarget[];
-    reaches: readonly ReachTarget[];
+    grips: readonly HeldGrip[];
+    reaches: readonly (ReachTarget & { weight?: number })[];
   }): void => {
     if (authoredHead) return;
-    const points: THREE.Vector3[] = [];
-    const collect = (effector: string, target: string): void => {
+    const points: { point: THREE.Vector3; weight: number }[] = [];
+    const collect = (effector: string, target: string, weight: number): void => {
       const resolved = resolveTarget(target, effector)
         ?? resolveTarget(target.replace(/_(left|right)$/, ""), effector);
-      if (resolved) points.push(resolved.point);
+      if (resolved) points.push({ point: resolved.point, weight });
     };
-    info.grips.forEach((grip) => collect(grip.effector, grip.anchor));
-    info.reaches.forEach((reach) => collect(reach.effector, reach.target));
-    if (points.length === 0) return;
+    info.grips.forEach((grip) => collect(grip.effector, grip.anchor, grip.weight ?? 1));
+    info.reaches.forEach((reach) => collect(reach.effector, reach.target, reach.weight ?? 1));
+    const total = points.reduce((sum, { weight }) => sum + weight, 0);
+    if (total <= 0) return;
     const focus = new THREE.Vector3();
-    points.forEach((point) => focus.add(point));
-    aimHead(m, focus.multiplyScalar(1 / points.length));
+    points.forEach(({ point, weight }) => focus.addScaledVector(point, weight / total));
+    aimHead(m, focus, Math.max(...points.map(({ weight }) => weight)));
   };
 
   const unsupported = (
@@ -513,7 +519,7 @@ export function probeMovement(
     return contacts;
   };
 
-  const applyGrips = (grips: readonly GripTarget[]): PendingContact[] => {
+  const applyGrips = (grips: readonly HeldGrip[]): PendingContact[] => {
     const resolveGrip = ({ anchor, effector }: GripTarget) =>
       resolveTarget(anchor, effector)
         ?? resolveTarget(anchor.replace(/_(left|right)$/, ""), effector);
@@ -541,7 +547,8 @@ export function probeMovement(
     solveGrips(m, grips, (grip) => resolveGrip(grip)?.point ?? null);
     wrapGrip(m, grips);
     m.root.updateMatrixWorld(true);
-    return contacts;
+    // A grip that is still fading out at a phase's end is not its contact.
+    return contacts.filter((_, i) => (grips[i]!.weight ?? 1) >= 0.99);
   };
 
   const applyReaches = (
@@ -599,13 +606,15 @@ export function probeMovement(
       // A grip holds the bar in the closed fist, not at the wrist joint.
       const effectorPoint = contact.kind === "grip"
         ? gripContactPoint(m, { effector: contact.effector, anchor: contact.target })
-        : m.bones.get(contact.effectorBone)?.getWorldPosition(new THREE.Vector3()) ?? null;
+        : contact.kind === "reach"
+          // A hand that holds a limb meets it with the palm (see `limbHoldOf`).
+          ? reachContactPoint(m, contact.effector, contact.target)
+          : m.bones.get(contact.effectorBone)?.getWorldPosition(new THREE.Vector3()) ?? null;
       let targetPoint: THREE.Vector3 | null = null;
       if (contact.targetRef?.kind === "fixed") {
         targetPoint = contact.targetRef.point.clone();
       } else if (contact.targetRef?.kind === "landmark") {
-        targetPoint = m.bones.get(contact.targetRef.boneId)
-          ?.getWorldPosition(new THREE.Vector3()) ?? null;
+        targetPoint = reachLandmarkPoint(m, contact.effector, contact.targetRef.boneId);
       } else if (contact.targetRef?.kind === "floor" && effectorPoint) {
         const height = floorContactHeight(m, contact.effector);
         if (height !== null) {
@@ -769,7 +778,7 @@ export function probeMovement(
     // Production visible-rig path: retarget the solved driver, then reconcile
     // the exact skinned surface with the floor exactly as Viewer.frame does.
     if (character) {
-      character.sync(m, info.grips);
+      character.sync(m, handHolds(m, info.grips, info.reaches));
       if (floorBound) character.reconcileFloor();
     }
     const finalBox = character
@@ -839,7 +848,6 @@ export function probeMovement(
       m.root.position.z += info.rootOffset.z;
       m.root.updateMatrixWorld(true);
       const fistSides = fistSidesOf(info.reaches, info.pins, info.groundLock);
-      const gripSides = gripSidesOf(info.grips);
       const constrainedHandSides = contactHandSidesOf(
         info.reaches,
         info.pins,
@@ -849,7 +857,7 @@ export function probeMovement(
       formFists(m, fistSides, authoredFingers);
       relaxHands(
         m,
-        unionHandSides(gripSides, fistSides),
+        fistSides,
         authoredFingers,
         floorHandSidesOf(info.reaches, info.pins, info.groundLock),
       );
@@ -911,6 +919,7 @@ export function probeMovement(
         rootOffset: [info.rootOffset.x, 0, info.rootOffset.z],
         rootYaw: info.rootYaw,
         propPush,
+        holdingHands: legHoldingHands(m, info.reaches),
       });
     }
   }

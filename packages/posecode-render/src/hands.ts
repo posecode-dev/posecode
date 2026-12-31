@@ -6,8 +6,10 @@
 
 import * as THREE from "three";
 import type { GripTarget } from "posecode-parser";
-import { PALM_AXIS, solveArm, type HandGoal, type HandSide } from "./arm-solver.js";
-import type { GripBar } from "./grip-fit.js";
+import { PALM_AXIS, solveArm, thumbAxis, type HandGoal, type HandSide } from "./arm-solver.js";
+import { fistHolds } from "./fist-hold.js";
+import { wrapGrip } from "./grip-curl.js";
+import { gripTravelWeight, PALM_HALF_THICKNESS, type GripBar } from "./grip-fit.js";
 import type { Mannequin } from "./mannequin.js";
 
 const DEG = Math.PI / 180;
@@ -16,8 +18,6 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 const FOREARM_EULER = new THREE.Euler();
 
-/** Wrist-bone plane to palm skin, pressed (metres); measured on the avatars. */
-const PALM_HALF_THICKNESS = 0.02;
 
 const horizontal = (v: THREE.Vector3): THREE.Vector3 => v.setY(0);
 
@@ -98,9 +98,9 @@ export function flattenFloorFingers(
   m.root.updateMatrixWorld(true);
 }
 
-/** Geometry of the bar or rail behind a grip anchor. */
-interface GripRail {
-  /** Radius of the round bar (metres); matches props.ts. */
+/** Geometry of a bar, rail or limb in the hand. */
+export interface GripRail {
+  /** Radius of the round thing (metres); bars match props.ts. */
   radius: number;
   /** How far from wrist (0) to knuckles (1) the bar crosses the palm. */
   palmT: number;
@@ -113,20 +113,55 @@ function isDipRail(anchor: string): boolean {
   return anchor === "bars" || anchor.startsWith("bars_");
 }
 
-/** The bar behind `anchor` as a gripping hand holds it, in the wrist's frame. */
-export function gripBar(middleKnuckle: THREE.Vector3, anchor: string): GripBar {
-  const { radius, palmT } = isDipRail(anchor) ? DIP_RAIL : OVERHEAD_BAR;
-  const center = middleKnuckle
+/** World direction the bar or rail behind `anchor` runs along. */
+export function gripBarAxis(anchor: string): THREE.Vector3 {
+  return isDipRail(anchor) ? PALM_AXIS.clone() : X.clone();
+}
+
+/**
+ * Something round in a hand: a bar, a rail, or a limb. `axis` is its world
+ * direction; `weight` is how far the hand is through taking hold of it.
+ */
+export interface HandHold extends GripRail {
+  side: HandSide;
+  axis: THREE.Vector3;
+  weight: number;
+  /**
+   * A fist: the hold is the hand's own curled fingers, which the thumb lies
+   * across, and `weight` is how closed the fist is.
+   */
+  fist?: boolean;
+}
+
+/** Centre of a held round thing in the wrist's frame, given the middle knuckle. */
+export function holdCenter(middleKnuckle: THREE.Vector3, { radius, palmT }: GripRail): THREE.Vector3 {
+  return middleKnuckle
     .clone()
     .multiplyScalar(palmT)
     .addScaledVector(PALM_AXIS, PALM_HALF_THICKNESS + radius);
-  return { center, radius };
 }
+
+/**
+ * The bar behind `anchor` as a gripping hand holds it, in the wrist's frame.
+ * `axis` is the bar's direction there; a hand that sits square on its bar has
+ * the bar along its own X.
+ */
+export function gripBar(
+  middleKnuckle: THREE.Vector3,
+  anchor: string,
+  axis: THREE.Vector3 = X,
+): GripBar {
+  const rail = railOf(anchor);
+  return { center: holdCenter(middleKnuckle, rail), axis: axis.clone().normalize(), radius: rail.radius };
+}
+
+const railOf = (anchor: string): GripRail => (isDipRail(anchor) ? DIP_RAIL : OVERHEAD_BAR);
+const knuckleOf = (m: Mannequin, side: HandSide): THREE.Vector3 =>
+  m.bones.get(`middle_${side}`)?.position ?? new THREE.Vector3(0, -0.05, 0);
 
 /** Centre of the bar a gripping hand holds, in the wrist's local frame. */
 function gripLocal(m: Mannequin, side: HandSide, anchor: string): THREE.Vector3 {
-  const knuckle = m.bones.get(`middle_${side}`)?.position ?? new THREE.Vector3(0, -0.05, 0);
-  return gripBar(knuckle, anchor).center;
+  return holdCenter(knuckleOf(m, side), railOf(anchor));
 }
 
 /** The side a resolved hand effector names, or null for anything else. */
@@ -188,16 +223,27 @@ function facingOf(m: Mannequin): number {
 }
 
 const GRIP_ITERATIONS = 4;
+const ARM_JOINTS = ["shoulder", "elbow", "wrist"] as const;
+
+/** A grip that may still be on its way to the bar (see `gripTravelWeight`). */
+export type HeldGrip = GripTarget & { weight?: number };
+
+const armOf = (m: Mannequin, side: HandSide): THREE.Object3D[] =>
+  ARM_JOINTS.flatMap((joint) => m.bones.get(`${joint}_${side}`) ?? []);
 
 /**
  * Hang or support the body from its hands. The arms keep as much of their
  * authored pose as the bar allows, so authored elbow flexion lifts the body:
  * move the body by the hands' mean error, let each arm close its own remainder,
  * and repeat. The arms go last, so the hands finish on the bar.
+ *
+ * A grip with a `weight` below 1 is being taken or let go. The body and that
+ * arm then stand part of the way between the free pose and the held one, so
+ * the figure rises to the bar and comes off it instead of jumping.
  */
 export function solveGrips(
   m: Mannequin,
-  grips: readonly GripTarget[],
+  grips: readonly HeldGrip[],
   resolveAnchor: (grip: GripTarget) => THREE.Vector3 | null,
 ): void {
   m.root.updateMatrixWorld(true);
@@ -214,9 +260,12 @@ export function solveGrips(
       target,
       ...gripAim(side, grip.anchor, pronation, facing),
     };
-    return [{ grip, side, goal }];
+    const travel = gripTravelWeight(grip.weight ?? 1);
+    const free = armOf(m, side).map((joint) => joint.quaternion.clone());
+    return [{ grip, side, goal, travel, free }];
   });
   if (holds.length === 0) return;
+  const freeRoot = m.root.position.clone();
 
   for (let i = 0; i < GRIP_ITERATIONS; i++) {
     const error = new THREE.Vector3();
@@ -225,4 +274,120 @@ export function solveGrips(
     m.root.updateMatrixWorld(true);
     for (const { side, goal } of holds) solveArm(m, side, goal);
   }
+
+  if (holds.every(({ travel }) => travel >= 1)) return;
+  // The body follows the hand that holds most; each arm follows its own grip.
+  const bodyTravel = Math.max(...holds.map(({ travel }) => travel));
+  m.root.position.lerpVectors(freeRoot, m.root.position, bodyTravel);
+  for (const { side, travel, free } of holds) {
+    armOf(m, side).forEach((joint, i) => {
+      joint.quaternion.copy(free[i]!.clone().slerp(joint.quaternion, travel));
+    });
+  }
+  m.root.updateMatrixWorld(true);
+}
+
+/** Joints a hand takes hold of rather than merely touches, with the limb's radius there. */
+const LIMB_RADIUS: readonly [RegExp, number][] = [
+  [/^ankle_/, 0.037],
+  [/^knee_/, 0.058],
+  [/^wrist_/, 0.03],
+  [/^elbow_/, 0.042],
+];
+/**
+ * A hand holds an ankle by the narrow part of the shin just above it, clear of
+ * the heel and of a shoe's collar (metres up the limb from the joint).
+ */
+const ANKLE_HOLD_RISE = 0.09;
+/** A held limb crosses the palm a little nearer the wrist than a bar does. */
+const LIMB_PALM_T = 0.6;
+const LIMB_THUMB_WEIGHT = 0.5;
+
+interface LimbHold extends HandHold {
+  /** World centre of the limb where the hand holds it. */
+  target: THREE.Vector3;
+}
+
+/**
+ * A hand reaching for a limb of its own body (`reach: hand_left ankle_left`)
+ * holds it: the palm lies on the skin and the fingers go round. Reaching the
+ * joint's centre instead would bury the hand in the limb. Returns null for any
+ * other reach.
+ */
+export function limbHoldOf(
+  m: Mannequin,
+  reach: { effector: string; target: string; weight?: number },
+): LimbHold | null {
+  const side = /^hand_(left|right)$/.exec(reach.effector)?.[1] as HandSide | undefined;
+  const radius = LIMB_RADIUS.find(([joint]) => joint.test(reach.target))?.[1];
+  const joint = m.bones.get(reach.target);
+  if (!side || radius === undefined || !joint?.parent) return null;
+  const at = joint.getWorldPosition(new THREE.Vector3());
+  const axis = at.clone().sub(joint.parent.getWorldPosition(new THREE.Vector3()));
+  if (axis.lengthSq() < 1e-8) return null;
+  axis.normalize();
+  const rise = reach.target.startsWith("ankle_") ? ANKLE_HOLD_RISE : 0;
+  const target = at.addScaledVector(axis, -rise);
+  return { side, radius, palmT: LIMB_PALM_T, axis, weight: reach.weight ?? 1, target };
+}
+
+/** The hands that hold a leg this frame; such a hand lies on the leg by design. */
+export function legHoldingHands(
+  m: Mannequin,
+  reaches: readonly { effector: string; target: string; weight?: number }[],
+): HandSide[] {
+  return reaches.flatMap((reach) =>
+    /^(ankle|knee)_/.test(reach.target) ? limbHoldOf(m, reach)?.side ?? [] : []);
+}
+
+/** World point of the palm that lies on a held limb's centre line. */
+export function limbContactPoint(m: Mannequin, hold: HandHold): THREE.Vector3 | null {
+  const wrist = m.bones.get(`wrist_${hold.side}`);
+  return wrist ? holdCenter(knuckleOf(m, hold.side), hold).applyMatrix4(wrist.matrixWorld) : null;
+}
+
+/**
+ * Take hold of a limb. The arm keeps as near its incoming pose as the hold
+ * allows, and stands part of the way there while the reach fades in or out.
+ * Returns the distance left between palm and limb, or null without an arm.
+ */
+export function holdLimb(m: Mannequin, hold: LimbHold): number | null {
+  m.root.updateMatrixWorld(true);
+  const wrist = m.bones.get(`wrist_${hold.side}`);
+  if (!wrist) return null;
+  const free = armOf(m, hold.side).map((joint) => joint.quaternion.clone());
+  // Lay the knuckles along the limb, whichever way round is nearer.
+  const thumbNow = thumbAxis(hold.side).applyQuaternion(wrist.getWorldQuaternion(new THREE.Quaternion()));
+  const thumb = hold.axis.clone().multiplyScalar(thumbNow.dot(hold.axis) < 0 ? -1 : 1);
+  solveArm(m, hold.side, {
+    local: holdCenter(knuckleOf(m, hold.side), hold),
+    target: hold.target,
+    palm: DOWN,
+    palmWeight: 0,
+    thumb,
+    thumbWeight: LIMB_THUMB_WEIGHT,
+  });
+  const travel = gripTravelWeight(hold.weight);
+  armOf(m, hold.side).forEach((joint, i) => {
+    joint.quaternion.copy(free[i]!.clone().slerp(joint.quaternion, travel));
+  });
+  wrapGrip(m, [{ effector: `hand_${hold.side}`, weight: hold.weight }]);
+  m.root.updateMatrixWorld(true);
+  return limbContactPoint(m, hold)?.distanceTo(hold.target) ?? null;
+}
+
+/** Everything the hands hold this frame, for an avatar's fingers to close on. */
+export function handHolds(
+  m: Mannequin,
+  grips: readonly HeldGrip[],
+  reaches: readonly { effector: string; target: string; weight?: number }[] = [],
+): HandHold[] {
+  const bars = grips.flatMap((grip): HandHold[] => {
+    const side = sideOf(grip.effector);
+    return side
+      ? [{ side, ...railOf(grip.anchor), axis: gripBarAxis(grip.anchor), weight: grip.weight ?? 1 }]
+      : [];
+  });
+  const held = [...bars, ...reaches.flatMap((reach) => limbHoldOf(m, reach) ?? [])];
+  return [...held, ...fistHolds(m, new Set(held.map(({ side }) => side)))];
 }

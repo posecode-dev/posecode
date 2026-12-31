@@ -135,7 +135,7 @@ posecode <kind> "<Name>"          # kind = exercise | stretch | posture
 | `ground-lock` | The solver preserves an existing floor support while the body moves. | A foot, hand, forearm, or the back is already planted. |
 | `reach` | A limb endpoint moves toward a target through IK; the body root does not translate. | An additional floor, body-landmark, or declared-prop contact. |
 | `pin` | The whole body translates around one primary fixed anchor. | A knee on the floor, a foot on a box, or another single body-moving support. |
-| `grip` | The body translates, each arm solves to a bar/rail, and the fingers close. | One- or two-hand support on a declared `bar` or `dip-bars` prop. |
+| `grip` | The body translates, each arm solves to a bar/rail, and the fingers close. The body travels to the bar across the step that first has the `grip`, and comes off it across the first step without it. | One- or two-hand support on a declared `bar` or `dip-bars` prop. |
 
 ### The Rule: Pin Moves the Body; Reach Moves the Limb
 
@@ -499,6 +499,10 @@ posecode exercise "Body-weight hip hinge"
     ground-lock: feet
     cue "Hinge and reach toward the ankles"
   ```
+
+  A hand sent to a joint of its own body (`ankle_*`, `knee_*`, `wrist_*`,
+  `elbow_*`) holds that limb: the palm lies on the skin and the fingers close
+  round it. Do not add `fingers:` lines for that, or for a `grip`.
 
   A hand or fist sent to the floor is also oriented onto its palm or knuckles.
   That explicit surface contact can adjust forearm/wrist roll within ROM, so do

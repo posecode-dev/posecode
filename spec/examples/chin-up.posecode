@@ -18,17 +18,19 @@ posecode exercise "Chin-up"
     cue "Hang from the bar, arms long, shoulders active"
 
   step "Pull up" 1.2s settle:
-    shoulders: flex 90
-    elbows: flex 125
+    shoulders: flex 20
+    shoulders: abduct 15
+    elbows: flex 145
     elbows: supinate 0
-    spine: extend 15
-    chest: extend 10
-    neck: extend 25
+    spine: extend 8
+    chest: extend 5
+    neck: extend 15
     grip: hands bar
     cue "Pull the chest toward the bar, driving the elbows down"
 
   step "Lower" 1.4s settle:
     shoulders: flex 175
+    shoulders: abduct 0
     elbows: flex 5
     elbows: supinate 0
     spine: extend 0
@@ -41,7 +43,6 @@ posecode exercise "Chin-up"
     shoulders: flex 0
     elbows: flex 0
     elbows: supinate 0
-    fingers: flex 0
     ground-lock: feet
     cue "Drop off the bar and rest"
 

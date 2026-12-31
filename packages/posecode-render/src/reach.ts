@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { eulerRomFor } from "posecode-parser";
 import { moveWrist, type HandSide } from "./arm-solver.js";
+import { holdLimb, limbContactPoint, limbHoldOf } from "./hands.js";
 import type { Mannequin } from "./mannequin.js";
 import { solveCCD, type JointLimits } from "./ik.js";
 import { readTrunkEuler } from "./scapula.js";
@@ -138,6 +139,20 @@ export function solveReachToPoint(
     };
   }
 
+  const limb = limbHoldOf(m, { effector: effectorName, target: targetName, weight: safeWeight });
+  if (limb) {
+    // The target is a limb of the figure's own: hold it instead of burying the
+    // wrist in it. What must meet the limb is the palm.
+    const distance = holdLimb(m, limb);
+    return {
+      effector: effectorName,
+      target: targetName,
+      weight: safeWeight,
+      distance,
+      reached: distance !== null && distance <= REACH_TOLERANCE,
+    };
+  }
+
   const before = joints.map((joint) => joint.quaternion.clone());
   const palm = targetName === "floor" ? /^hand_(left|right)$/.exec(effectorName) : null;
   if (palm) {
@@ -163,6 +178,34 @@ export function solveReachToPoint(
     distance,
     reached: distance <= REACH_TOLERANCE,
   };
+}
+
+/**
+ * World point of a reaching effector that has to meet its target: the palm for
+ * a hand that holds a limb, the effector's own joint otherwise.
+ */
+export function reachContactPoint(
+  m: Mannequin,
+  effectorName: string,
+  targetName: string,
+): THREE.Vector3 | null {
+  const limb = limbHoldOf(m, { effector: effectorName, target: targetName });
+  if (limb) return limbContactPoint(m, limb);
+  return m.bones.get(effectorBoneId(effectorName))?.getWorldPosition(new THREE.Vector3()) ?? null;
+}
+
+/**
+ * World point a reach to the figure's own joint `targetName` aims for: where
+ * the hand holds the limb (see `limbHoldOf`), or the joint itself.
+ */
+export function reachLandmarkPoint(
+  m: Mannequin,
+  effectorName: string,
+  targetName: string,
+): THREE.Vector3 | null {
+  const limb = limbHoldOf(m, { effector: effectorName, target: targetName });
+  if (limb) return limb.target;
+  return m.bones.get(targetName)?.getWorldPosition(new THREE.Vector3()) ?? null;
 }
 
 /** Construct an explicit diagnostic for a target name that did not resolve. */

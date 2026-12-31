@@ -20,8 +20,8 @@
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { GripTarget } from "posecode-parser";
 import { createAvatarGrip } from "./avatar-grip.js";
+import type { HandHold } from "./hands.js";
 import type { Mannequin, Proportions } from "./mannequin.js";
 
 /** Driver bone id → Mixamo bone name (without the "mixamorig" prefix). */
@@ -83,10 +83,11 @@ export interface Character {
   /** Driver-skeleton overrides making the driver congruent with this mesh. */
   proportions: Proportions;
   /**
-   * Copy the driver's current pose onto the character skeleton. Hands named in
-   * `grips` close around their bar joint by joint instead of copying the curl.
+   * Copy the driver's current pose onto the character skeleton. Hands in
+   * `holds` close around what they hold joint by joint instead of copying the
+   * driver's single curl (see `handHolds`).
    */
-  sync(driver: Mannequin, grips?: readonly GripTarget[]): void;
+  sync(driver: Mannequin, holds?: readonly HandHold[]): void;
   /** Restore solved terminal contacts after a mocap layer has overwritten them. */
   correctContacts(driver: Mannequin, boneIds: readonly string[]): void;
   /** Precise CPU-skinned world bounds for diagnostics/export validation. */
@@ -383,7 +384,7 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
   const TMP_Q2 = new THREE.Quaternion();
   const TMP_AXIS = new THREE.Vector3();
 
-  function sync(driver: Mannequin, grips: readonly GripTarget[] = []): void {
+  function sync(driver: Mannequin, holds: readonly HandHold[] = []): void {
     group.position.copy(driver.root.position);
     group.quaternion.copy(driver.root.quaternion);
 
@@ -429,7 +430,7 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
       TMP_Q.setFromAxisAngle(TMP_AXIS, angle * ph.factor);
       ph.node.quaternion.copy(ph.restLocal).multiply(TMP_Q);
     }
-    closeGrips(grips);
+    closeGrips(holds, driver);
 
     group.updateMatrixWorld(true);
   }

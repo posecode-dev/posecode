@@ -19,6 +19,7 @@ import {
   buildTimeline,
   type BuiltTimeline,
   type PhaseSegment,
+  type WeightedGripTarget,
   type WeightedReachTarget,
 } from "./timeline.js";
 import {
@@ -65,10 +66,12 @@ import {
   REACH_TOLERANCE,
   effectorBoneId,
   missingReachTarget,
+  reachContactPoint,
+  reachLandmarkPoint,
   solveReachToPoint,
   type ReachResidual,
 } from "./reach.js";
-import { solveGrips } from "./hands.js";
+import { handHolds, legHoldingHands, solveGrips } from "./hands.js";
 
 const DEG = Math.PI / 180;
 /** Live diagnostics match the playground warning refresh cadence (~5Hz). */
@@ -556,6 +559,7 @@ export function createViewer(
       mannequin,
       info.groundLock,
       info.pins,
+      legHoldingHands(mannequin, info.reaches),
     );
     constraintDiagnosticsDirty = false;
     lastConstraintDiagnosticsAt = now;
@@ -684,17 +688,16 @@ export function createViewer(
     reachResiduals = reachResiduals.map((residual, index) => {
       const targetRef = reachResidualTargets[index];
       if (!targetRef || residual.distance === null) return residual;
-      const effector = mannequin.bones.get(effectorBoneId(residual.effector));
-      if (!effector) return residual;
+      const point = reachContactPoint(mannequin, residual.effector, residual.target);
+      if (!point) return residual;
       // Body landmarks and contact surfaces can move during later root/contact
       // reconciliation. Re-read their final geometry while preserving a floor
       // contact's solved world-space X/Z anchor.
-      const point = effector.getWorldPosition(new THREE.Vector3());
       let target: THREE.Vector3 | undefined;
       if (targetRef.kind === "fixed") {
         target = targetRef.point;
       } else if (targetRef.kind === "landmark") {
-        target = mannequin.bones.get(targetRef.boneId)?.getWorldPosition(new THREE.Vector3());
+        target = reachLandmarkPoint(mannequin, residual.effector, targetRef.boneId) ?? undefined;
       } else {
         const height = floorContactHeight(mannequin, residual.effector);
         if (height !== null) target = targetRef.point.clone().setY(point.y - height);
@@ -766,7 +769,7 @@ export function createViewer(
    * arm IK closes what is left. What lands on the anchor is the centre of the
    * closed fist, not the wrist. See `solveGrips`.
    */
-  function applyGrips(grips: GripTarget[]): void {
+  function applyGrips(grips: WeightedGripTarget[]): void {
     if (grips.length === 0) return;
     solveGrips(mannequin, grips, ({ anchor, effector }) =>
       resolveReachTarget(anchor, effector) ??
@@ -779,24 +782,29 @@ export function createViewer(
    * this phase's active grips/reaches (up at the bar, down at a floor reach) and
    * aims the head at their average. Skipped when the document poses the head/neck.
    */
-  function applyLookAt(info: { grips: GripTarget[]; reaches: ReachTarget[] }): void {
+  function applyLookAt(info: {
+    grips: readonly (GripTarget & { weight?: number })[];
+    reaches: readonly (ReachTarget & { weight?: number })[];
+  }): void {
     if (authoredHead) return;
-    const pts: THREE.Vector3[] = [];
-    const collect = (effectorName: string, anchorName: string): void => {
+    const pts: { point: THREE.Vector3; weight: number }[] = [];
+    const collect = (effectorName: string, anchorName: string, weight: number): void => {
       const bone = effectorBoneId(effectorName);
       const eff = mannequin.bones.get(bone);
       if (!eff) return;
       const t =
         resolveReachTarget(anchorName, effectorName) ??
         resolveReachTarget(anchorName.replace(/_(left|right)$/, ""), effectorName);
-      if (t) pts.push(t);
+      if (t) pts.push({ point: t, weight });
     };
-    for (const g of info.grips) collect(g.effector, g.anchor);
-    for (const r of info.reaches) collect(r.effector, r.target);
-    if (pts.length === 0) return;
+    for (const g of info.grips) collect(g.effector, g.anchor, g.weight ?? 1);
+    for (const r of info.reaches) collect(r.effector, r.target, r.weight ?? 1);
+    const total = pts.reduce((sum, { weight }) => sum + weight, 0);
+    if (total <= 0) return;
+    // A contact that is fading in or out turns the head only that far.
     const focus = new THREE.Vector3();
-    for (const p of pts) focus.add(p);
-    aimHead(mannequin, focus.multiplyScalar(1 / pts.length));
+    for (const { point, weight } of pts) focus.addScaledVector(point, weight / total);
+    aimHead(mannequin, focus, Math.max(...pts.map(({ weight }) => weight)));
   }
 
   /** Prop-contact exemptions for a phase: limbs pinned/gripped/reached to props. */
@@ -867,7 +875,6 @@ export function createViewer(
       // unauthored digits before floor target/bounds resolution; authored curl
       // remains untouched and survives the later wrist contact correction.
       const fistSides = fistSidesOf(info.reaches, info.pins, info.groundLock);
-      const activeGripSides = gripSidesOf(info.grips);
       const constrainedHandSides = contactHandSidesOf(
         info.reaches,
         info.pins,
@@ -879,12 +886,8 @@ export function createViewer(
       // Finger surface shape is part of a floor target too. Flatten palms (and
       // relax free hands) before measuring their subtree bounds; fist/grip
       // sides are protected from this pass.
-      relaxHands(
-        mannequin,
-        unionHandSides(activeGripSides, fistSides),
-        authoredFingers,
-        palmFloorSides,
-      );
+      // Gripping hands are relaxed too: a grip closes from that shape.
+      relaxHands(mannequin, fistSides, authoredFingers, palmFloorSides);
       // Establish the intended palm/knuckle surface BEFORE any floor target is
       // measured. The post-IK pass below restores the same frame after parent
       // joints move, keeping contact-surface height consistent at both ends.
@@ -990,7 +993,10 @@ export function createViewer(
     }
     if (precomputingAnchors) return;
     // Mirror the fully-solved driver pose onto the skinned character.
-    character?.sync(mannequin, solvedInfo?.grips);
+    character?.sync(
+      mannequin,
+      handHolds(mannequin, solvedInfo?.grips ?? [], solvedInfo?.reaches ?? []),
+    );
     // Mocap layer: ease the crossfade weight, then blend the retargeted clip
     // over the procedural pose sync() just wrote. Timeline time drives the
     // mixer so pause/scrub/export stay deterministic.
@@ -1616,6 +1622,8 @@ export {
   REACH_TOLERANCE,
   effectorBoneId,
   reachChain,
+  reachContactPoint,
+  reachLandmarkPoint,
   solveReachToPoint,
   missingReachTarget,
   type ReachResidual,
@@ -1670,7 +1678,14 @@ export {
   type BodySide,
   type FootContactMeasurement,
 } from "./contacts.js";
-export { gripContactPoint, solveGrips } from "./hands.js";
+export {
+  gripContactPoint,
+  handHolds,
+  legHoldingHands,
+  solveGrips,
+  type HandHold,
+  type HeldGrip,
+} from "./hands.js";
 export type { PhaseSegment } from "./timeline.js";
 export { exportBVH, type BvhExportOptions } from "./bvh.js";
 export { exportGLTF, buildAnimatedRig, type GltfExportOptions } from "./gltf.js";

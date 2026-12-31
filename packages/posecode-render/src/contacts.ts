@@ -1,7 +1,8 @@
 /** Semantic contact-orientation helpers shared by viewer and eval. */
 import * as THREE from "three";
-import { eulerRomFor, type PinTarget, type ReachTarget, type GripTarget } from "posecode-parser";
+import { eulerRomFor, type PinTarget, type ReachTarget } from "posecode-parser";
 import { readTrunkEuler, writeTrunkEuler } from "./scapula.js";
+import { FINGERS, type FingerShare } from "./grip-curl.js";
 import type { Mannequin } from "./mannequin.js";
 import { flattenFloorFingers, placeFloorPalm } from "./hands.js";
 import { effectorBoneId } from "./reach.js";
@@ -116,6 +117,53 @@ function collectFloorHandContacts(
   return contacts;
 }
 
+/** Half the thickness of a finger at the knuckle (metres). */
+const FINGER_HALF_THICKNESS = 0.01;
+
+function forearmSupportSides(groundLock: readonly string[]): HandSide[] {
+  const sides: HandSide[] = ["left", "right"];
+  return sides.filter((side) =>
+    groundLock.some((name) =>
+      name === "forearms" || name === `forearm_${side}` || name === `elbow_${side}`));
+}
+
+/** Room under the wrist of a resting forearm for the relaxed, drooping fingers (metres). */
+const FOREARM_FINGER_ROOM = 0.015;
+
+/**
+ * A forearm that carries the body lies along the floor from elbow to hand.
+ * Authored elbow flexion is in whole degrees against a tilted trunk, which
+ * leaves the hand hovering; bend the elbow the little it takes to set the edge
+ * of the hand down beside the elbow.
+ */
+function layForearm(m: Mannequin, side: HandSide): boolean {
+  const elbowId = `elbow_${side}`;
+  const elbow = m.bones.get(elbowId);
+  const wrist = m.bones.get(`wrist_${side}`);
+  if (!elbow?.parent || !wrist) return false;
+  m.root.updateMatrixWorld(true);
+  const from = elbow.getWorldPosition(new THREE.Vector3());
+  const to = wrist.getWorldPosition(new THREE.Vector3());
+  // The hand rests on its little-finger edge, half a palm's width below the
+  // wrist; the elbow rests on the arm's own radius. The wrist rides higher by
+  // the difference. Read off the rig's proportions, so it does not depend on
+  // the pose and a second pass changes nothing.
+  const knuckle = (finger: string): number => m.bones.get(`${finger}_${side}`)?.position.x ?? 0;
+  const halfPalm = Math.abs(knuckle("index") - knuckle("pinky")) / 2 + FINGER_HALF_THICKNESS;
+  const rise = Math.max(0, halfPalm - m.collision.arm) + FOREARM_FINGER_ROOM;
+  const along = to.sub(from);
+  const length = along.length();
+  const flat = Math.hypot(along.x, along.z);
+  if (length < 1e-6 || flat < 1e-6 || Math.abs(rise) >= length) return false;
+  const run = Math.sqrt(length * length - rise * rise) / flat;
+  const level = new THREE.Vector3(along.x * run, rise, along.z * run);
+  const turn = new THREE.Quaternion().setFromUnitVectors(along.normalize(), level.normalize());
+  const world = turn.multiply(elbow.getWorldQuaternion(new THREE.Quaternion()));
+  elbow.quaternion.copy(elbow.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+  strictClampToRom(elbow, elbowId);
+  return true;
+}
+
 /**
  * Orient floor contacts by their real geometry: a palm presents its flattened
  * +Z face, while a fist presents the wrist→knuckle (-Y) direction. The two are
@@ -132,6 +180,7 @@ export function alignFloorContacts(
 ): void {
   const contacts = collectFloorHandContacts(reaches, pins, groundLock);
   let changed = false;
+  for (const side of forearmSupportSides(groundLock)) changed = layForearm(m, side) || changed;
   for (const [side, contact] of contacts) {
     if (contact.kind === "palm") {
       changed = placeFloorPalm(m, side, contact.weight) || changed;
@@ -412,21 +461,8 @@ export function needsSupportRefinement(info: {
     (info.reaches.length > 0 || info.groundLock.some((effector) => effector.startsWith("hand")));
 }
 
-const FINGERS = ["index", "middle", "ring", "pinky"] as const;
-type FingerShare = Readonly<Record<(typeof FINGERS)[number], number>>;
+export { FINGER_CURL, THUMB_CURL, THUMB_OPPOSE, wrapGrip } from "./grip-curl.js";
 
-/** Finger curl (radians about the knuckle X axis) that wraps a gripping hand. */
-export const FINGER_CURL = -0.95;
-/**
- * Share of FINGER_CURL per finger. Shorter fingers start lower on the palm and
- * need less bend to lie on the same bar. Fitted, with the thumb below, to the
- * gap between finger bones and bar surface on the bundled avatars.
- */
-const GRIP_CASCADE: FingerShare = { index: 0.95, middle: 1, ring: 0.85, pinky: 0.7 };
-/** Thumb opposition curl (radians) toward the fingers. */
-export const THUMB_CURL = -0.65;
-/** Sideways thumb opposition kept inside the thumb's adduction ROM. */
-export const THUMB_OPPOSE = 0.3;
 /** Closed-fist finger curl, still inside the 100deg finger-flexion limit. */
 export const FIST_CURL = -1.5;
 export const FIST_THUMB_CURL = -1.15;
@@ -518,37 +554,6 @@ export function formFists(
         );
         changed = true;
       }
-    }
-  }
-  if (changed) m.root.updateMatrixWorld(true);
-}
-
-/**
- * Curl the fingers of each gripping hand around the bar. Grips are per-side
- * after resolution (`hand_left` / `hand_right`), so the side comes straight off
- * the effector. The four fingers flex at the knuckle and the thumb opposes,
- * turning the open reach pose into a closed grip on the bar.
- */
-export function wrapGrip(
-  m: Mannequin,
-  grips: readonly GripTarget[],
-): void {
-  let changed = false;
-  for (const g of grips) {
-    const side = /_(left|right)$/.exec(g.effector)?.[1];
-    if (!side) continue;
-    for (const f of FINGERS) {
-      const bone = m.bones.get(`${f}_${side}`);
-      if (bone) {
-        bone.rotation.set(FINGER_CURL * GRIP_CASCADE[f], 0, 0);
-        changed = true;
-      }
-    }
-    const thumb = m.bones.get(`thumb_${side}`);
-    if (thumb) {
-      // Thumb wraps from the opposite side: curl plus a sideways opposition.
-      thumb.rotation.set(THUMB_CURL, 0, side === "left" ? -THUMB_OPPOSE : THUMB_OPPOSE);
-      changed = true;
     }
   }
   if (changed) m.root.updateMatrixWorld(true);
@@ -680,8 +685,9 @@ const LOOK_FWD = new THREE.Vector3(0, 0, 1);
  * Turn the head toward a world focus point (look-at): aims the face (+Z) at the
  * target, clamped to MAX_LOOK so the head tracks the action (up at the bar in a
  * pull-up, down at the hands in a floor fold) without spinning unnaturally.
+ * `weight` is the share of the turn taken, for a focus that is fading in or out.
  */
-export function aimHead(m: Mannequin, focus: THREE.Vector3): void {
+export function aimHead(m: Mannequin, focus: THREE.Vector3, weight = 1): void {
   const head = m.bones.get("head");
   if (!head?.parent) return;
   const headPos = head.getWorldPosition(new THREE.Vector3());
@@ -698,6 +704,6 @@ export function aimHead(m: Mannequin, focus: THREE.Vector3): void {
       : full;
   const desiredWorld = correction.multiply(world);
   const parentWorld = head.parent.getWorldQuaternion(new THREE.Quaternion());
-  head.quaternion.copy(parentWorld.invert().multiply(desiredWorld));
+  head.quaternion.slerp(parentWorld.invert().multiply(desiredWorld), THREE.MathUtils.clamp(weight, 0, 1));
   m.root.updateMatrixWorld(true);
 }

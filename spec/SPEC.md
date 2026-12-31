@@ -429,7 +429,11 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    may roll the forearm and swing the elbow to lay the hand flat with the fingers
    pointing away from the body;
    the explicit floor contact takes priority, and every adjusted joint remains
-   inside the same configured ROM.
+   inside the same configured ROM. A hand sent to a joint of its own body
+   (`ankle_*`, `knee_*`, `wrist_*`, `elbow_*`) takes hold of that limb: the
+   palm lies on the skin and the fingers close round it. An ankle is held by
+   the shin just above it. The residual of such a reach is the distance from
+   the palm to the limb.
 5. **Props**: `prop chair|wall|bar|box|dip-bars` adds a scene object at a
    fixed default placement (chair/wall behind, bar overhead, box in front,
    dip bars either side); its named anchors (`seat`, `wall`, `bar`, `box`,
@@ -454,7 +458,11 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    overhead bar or dip rails; side-specific `hand_left` / `hand_right` forms are
    also available. A grip resolves independent left/right anchors and solves each
    whole arm so that the bar lies across the palm inside the closed fingers; the
-   anchor is the centre of the grip, not the wrist joint. On an overhead bar the
+   anchor is the centre of the grip, not the wrist joint. A grip is taken and
+   let go over time: across the step that first declares it the body travels to
+   the bar and the fingers then close, and across the first step without it the
+   fingers open and the body comes away. A grip counts as a contact only at the
+   end of a step that declares it. On an overhead bar the
    forearm chooses the grip: `pronate 50` or more takes it overhand (a pull-up),
    and `pronate 30` or less, or any `supinate`, takes it underhand (a chin-up).
    Between those the hand turns from one to the other. A document that authors

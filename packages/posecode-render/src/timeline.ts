@@ -62,6 +62,14 @@ export interface WeightedReachTarget extends ReachTarget {
   weight: number;
 }
 
+/**
+ * A bar grip blended across a phase boundary: the hand travels to the bar as
+ * the weight rises and lets go as it falls, so the body never jumps.
+ */
+export interface WeightedGripTarget extends GripTarget {
+  weight: number;
+}
+
 export interface BuiltTimeline {
   duration: number;
   repeat: number;
@@ -81,7 +89,7 @@ export interface BuiltTimeline {
     groundLock: string[];
     reaches: WeightedReachTarget[];
     pins: PinTarget[];
-    grips: GripTarget[];
+    grips: WeightedGripTarget[];
     /** Interpolated root facing (yaw about world Y, radians). */
     rootYaw: number;
     /** Interpolated root ground offset (world X/Z metres) from the load spot. */
@@ -189,24 +197,39 @@ function posesEqual(
   return true;
 }
 
+/** Fade constraints in and out across a phase boundary, keyed by `key`. */
+function blendTargets<T>(
+  from: readonly T[],
+  to: readonly T[],
+  t: number,
+  key: (target: T) => string,
+): (T & { weight: number })[] {
+  // Springy easings overshoot; a weight stays a share between 0 and 1.
+  const share = Math.min(1, Math.max(0, t));
+  const previous = new Map(from.map((target) => [key(target), target]));
+  const next = new Map(to.map((target) => [key(target), target]));
+  const leaving = [...previous]
+    .map(([id, target]) => ({ ...target, weight: next.has(id) ? 1 : 1 - share }));
+  const arriving = [...next]
+    .filter(([id]) => !previous.has(id))
+    .map(([, target]) => ({ ...target, weight: share }));
+  return [...leaving, ...arriving].filter(({ weight }) => weight > 1e-6);
+}
+
 function blendReaches(
   from: readonly ReachTarget[],
   to: readonly ReachTarget[],
   t: number,
 ): WeightedReachTarget[] {
-  const key = (reach: ReachTarget): string => `${reach.effector}\u0000${reach.target}`;
-  const previous = new Map(from.map((reach) => [key(reach), reach]));
-  const next = new Map(to.map((reach) => [key(reach), reach]));
-  const blended: WeightedReachTarget[] = [];
-  for (const [id, reach] of previous) {
-    const weight = next.has(id) ? 1 : 1 - t;
-    if (weight > 1e-6) blended.push({ ...reach, weight });
-  }
-  for (const [id, reach] of next) {
-    if (previous.has(id)) continue;
-    if (t > 1e-6) blended.push({ ...reach, weight: t });
-  }
-  return blended;
+  return blendTargets(from, to, t, (reach) => `${reach.effector}\u0000${reach.target}`);
+}
+
+function blendGrips(
+  from: readonly GripTarget[],
+  to: readonly GripTarget[],
+  t: number,
+): WeightedGripTarget[] {
+  return blendTargets(from, to, t, (grip) => `${grip.effector}\u0000${grip.anchor}`);
 }
 
 export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
@@ -441,7 +464,7 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
         groundLock: b.groundLock,
         reaches: blendReaches(a.reaches, b.reaches, eased),
         pins: b.pins,
-        grips: b.grips,
+        grips: blendGrips(a.grips, b.grips, eased),
         rootYaw,
         rootOffset,
       };

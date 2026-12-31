@@ -238,12 +238,19 @@ export function depenetrate(m: Mannequin): void {
   }
 }
 
+/** Arm samples that lie on the forearm; the ones after them are the hand. */
+const FOREARM_SAMPLES = 3;
+
 /**
  * Re-measure the exact capsule/sample pairs handled by `depenetrate`. This is a
  * residual diagnostic, not a claim of comprehensive physics: a positive depth
  * means the bounded pass left (or a later contact solve reintroduced) overlap.
+ * `holdingHands` names the hands that hold a leg this frame (see `limbHoldOf`).
  */
-export function measureSelfCollisions(m: Mannequin): SelfCollisionResidual[] {
+export function measureSelfCollisions(
+  m: Mannequin,
+  holdingHands: readonly ("left" | "right")[] = [],
+): SelfCollisionResidual[] {
   const R = m.collision;
   m.root.updateMatrixWorld(true);
 
@@ -280,13 +287,15 @@ export function measureSelfCollisions(m: Mannequin): SelfCollisionResidual[] {
   for (const side of ["left", "right"] as const) {
     const current = obstacles();
     let armHit: Hit | null = null;
-    for (const point of samples(`elbow_${side}`, `wrist_${side}`, 0.09)) {
-      armHit = deepestHit(
-        point,
-        R.arm,
-        [...current.torsoHead, ...current.leg.left, ...current.leg.right],
-        armHit,
-      );
+    // A hand that holds a leg lies on it by design: only the forearm of that
+    // arm is measured against the legs.
+    const holding = holdingHands.includes(side);
+    const legs = [...current.leg.left, ...current.leg.right];
+    const armPoints = samples(`elbow_${side}`, `wrist_${side}`, 0.09);
+    for (let i = 0; i < armPoints.length; i++) {
+      const isHand = i >= FOREARM_SAMPLES;
+      const against = holding && isHand ? current.torsoHead : [...current.torsoHead, ...legs];
+      armHit = deepestHit(armPoints[i]!, R.arm, against, armHit);
     }
     residuals.push({
       id: `self-collision:arm_${side}:body`,
