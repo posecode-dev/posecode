@@ -16,6 +16,7 @@ import type {
   ReachTarget,
 } from "posecode-parser";
 import { poseFor } from "./poses.js";
+import { SCAPULA_PAIRS, counterRotatedShoulderDeg } from "./scapula.js";
 
 export const UNIMATE_CONSTRAINT_SCHEMA = "posecode.unimate.constraints.v1" as const;
 
@@ -106,6 +107,8 @@ export const POSECODE_MIXAMO_BINDINGS: readonly UniMateBoneBinding[] = [
   { posecode: "chest", mixamo: "Spine2" },
   { posecode: "neck", mixamo: "Neck" },
   { posecode: "head", mixamo: "Head" },
+  { posecode: "scapula_left", mixamo: "LeftShoulder" },
+  { posecode: "scapula_right", mixamo: "RightShoulder" },
   { posecode: "shoulder_left", mixamo: "LeftArm" },
   { posecode: "elbow_left", mixamo: "LeftForeArm" },
   { posecode: "wrist_left", mixamo: "LeftHand" },
@@ -303,6 +306,13 @@ function makeKeyframe(
       const [x, y, z] = authored.get(hip) ?? [0, 0, 0];
       pose.set(hip, [Math.max(-135, Math.min(20, x - pelvisX)), y, z]);
     }
+  }
+
+  // Match the renderer's blade coupling: the arm keeps its trunk-relative angle.
+  for (const { scapula, shoulder } of SCAPULA_PAIRS) {
+    const blade = authored.get(scapula);
+    if (!blade?.some((degrees) => degrees !== 0)) continue;
+    pose.set(shoulder, counterRotatedShoulderDeg(blade, authored.get(shoulder) ?? [0, 0, 0]));
   }
 
   return {

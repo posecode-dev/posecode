@@ -15,6 +15,7 @@
  */
 
 import * as THREE from "three";
+import { SCAPULA_PAIRS, isScapula } from "./scapula.js";
 
 export interface Mannequin {
   root: THREE.Group;
@@ -53,7 +54,11 @@ export interface CollisionRadii {
  * plus the mesh extents that bounding-box grounding depends on.
  */
 export interface Proportions {
-  /** boneId → offset from parent joint (metres, parent rest frame). */
+  /**
+   * boneId → offset from parent joint (metres, parent rest frame). Exception:
+   * `shoulder_*` is always measured from the CHEST, with or without a
+   * `scapula_*` entry, so rigs measured before the blades existed stay valid.
+   */
   offsets: Record<string, [number, number, number]>;
   /** Vertical extent of the visible foot below the ankle joint. */
   soleDrop?: number;
@@ -80,6 +85,11 @@ interface BoneSpec {
   parent: string | null;
   /** Offset from parent joint, in metres, in the parent's rest frame. */
   offset: [number, number, number];
+  /**
+   * Ancestor the offset is measured (and the segment drawn) from, when that is
+   * not the parent. The parent then only splits the span: it carries the mesh.
+   */
+  offsetFrom?: string;
   /** Radius at the PROXIMAL end (parent joint) of the segment into this joint. */
   radius?: number;
   /** Radius at the DISTAL end (this joint). Defaults to `radius` (no taper). */
@@ -96,11 +106,16 @@ const SKELETON: BoneSpec[] = [
   { id: "neck", parent: "chest", offset: [0, 0.16, 0], radius: 0.038, radiusEnd: 0.034 },
   { id: "head", parent: "neck", offset: [0, 0.1, 0], radius: 0.034 },
 
-  { id: "shoulder_left", parent: "chest", offset: [0.18, 0.12, 0], radius: 0.042 },
+  // Shoulder blades: clavicle-like bones that carry the shoulder joint around
+  // the ribs. Shoulders stay specified from the chest (see `offsetFrom`).
+  { id: "scapula_left", parent: "chest", offset: [0.03, 0.12, 0] },
+  { id: "scapula_right", parent: "chest", offset: [-0.03, 0.12, 0] },
+
+  { id: "shoulder_left", parent: "scapula_left", offsetFrom: "chest", offset: [0.18, 0.12, 0], radius: 0.042 },
   { id: "elbow_left", parent: "shoulder_left", offset: [0, -0.28, 0], radius: 0.05, radiusEnd: 0.038 },
   { id: "wrist_left", parent: "elbow_left", offset: [0, -0.26, 0], radius: 0.042, radiusEnd: 0.028 },
 
-  { id: "shoulder_right", parent: "chest", offset: [-0.18, 0.12, 0], radius: 0.042 },
+  { id: "shoulder_right", parent: "scapula_right", offsetFrom: "chest", offset: [-0.18, 0.12, 0], radius: 0.042 },
   { id: "elbow_right", parent: "shoulder_right", offset: [0, -0.28, 0], radius: 0.05, radiusEnd: 0.038 },
   { id: "wrist_right", parent: "elbow_right", offset: [0, -0.26, 0], radius: 0.042, radiusEnd: 0.028 },
 
@@ -132,6 +147,26 @@ const SKELETON: BoneSpec[] = [
 
 /** Fraction of the wrist→fingertip span where the knuckle (finger bone) sits. */
 const KNUCKLE_T = 0.55;
+
+/** Share of the chest→shoulder X span at which a derived blade pivot sits. */
+const SCAPULA_PIVOT_T = 1 / 6;
+
+/**
+ * Joint offsets for this figure. A figure whose proportions name a shoulder but
+ * no blade (no clavicle bone) gets a pivot at the default share of its span.
+ */
+function resolveOffsets(proportions?: Proportions): Map<string, THREE.Vector3> {
+  const supplied = proportions?.offsets ?? {};
+  const offsets = new Map(
+    SKELETON.map((spec) => [spec.id, new THREE.Vector3(...(supplied[spec.id] ?? spec.offset))]),
+  );
+  for (const { scapula, shoulder } of SCAPULA_PAIRS) {
+    if (supplied[scapula] || !supplied[shoulder]) continue;
+    const [x, y, z] = supplied[shoulder];
+    offsets.set(scapula, new THREE.Vector3(x * SCAPULA_PIVOT_T, y, z));
+  }
+  return offsets;
+}
 
 function isFinger(id: string): boolean {
   return /^(thumb|index|middle|ring|pinky)_/.test(id);
@@ -198,14 +233,16 @@ export function buildMannequin(material?: THREE.Material, proportions?: Proporti
 
   const bones = new Map<string, THREE.Object3D>();
   const jointCaps = new Map<string, THREE.Object3D[]>();
+  const offsets = resolveOffsets(proportions);
 
   for (const spec of SKELETON) {
     const bone = new THREE.Object3D();
     bone.name = spec.id;
     // Finger bones sit at the knuckle; the offset names the fingertip.
-    const offset = new THREE.Vector3(...(proportions?.offsets[spec.id] ?? spec.offset));
+    const offset = offsets.get(spec.id)!.clone();
     if (isFinger(spec.id)) offset.multiplyScalar(KNUCKLE_T);
     bone.position.copy(offset);
+    if (spec.offsetFrom) bone.position.sub(offsets.get(spec.parent!)!);
 
     const parent = spec.parent ? bones.get(spec.parent) : root;
     (parent ?? root).add(bone);
@@ -234,6 +271,7 @@ export function buildMannequin(material?: THREE.Material, proportions?: Proporti
         addCap(spec.id, tapered.distalCap);
       }
       orientSegment(seg, offset);
+      if (spec.offsetFrom) seg.position.sub(offsets.get(spec.parent)!);
       bones.get(spec.parent)!.add(seg);
     }
   }
@@ -242,8 +280,7 @@ export function buildMannequin(material?: THREE.Material, proportions?: Proporti
   // finger curl visibly folds at the knuckle.
   for (const spec of SKELETON) {
     if (!isFinger(spec.id) || !spec.radius) continue;
-    const full = new THREE.Vector3(...(proportions?.offsets[spec.id] ?? spec.offset));
-    const span = full.clone().multiplyScalar(1 - KNUCKLE_T);
+    const span = offsets.get(spec.id)!.clone().multiplyScalar(1 - KNUCKLE_T);
     const digit = makeSegment(span.length(), spec.radius * 0.92, mats.skin);
     orientSegment(digit, span);
     bones.get(spec.id)!.add(digit);
@@ -270,7 +307,8 @@ export function buildMannequin(material?: THREE.Material, proportions?: Proporti
     if (!(obj as THREE.Mesh).isMesh) return;
     let owner = obj.parent;
     while (owner && !boneIdByNode.has(owner)) owner = owner.parent;
-    if (owner && trunkIds.has(boneIdByNode.get(owner)!)) pelvisSurface.push(obj);
+    const ownerId = owner && boneIdByNode.get(owner);
+    if (ownerId && (trunkIds.has(ownerId) || isScapula(ownerId))) pelvisSurface.push(obj);
   });
 
   return {

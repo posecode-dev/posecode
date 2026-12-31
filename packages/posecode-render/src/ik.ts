@@ -13,9 +13,11 @@
  */
 
 import * as THREE from "three";
+import { readTrunkEuler, writeTrunkEuler } from "./scapula.js";
 
 /**
- * Per-axis rotation limits (radians) in a joint's LOCAL Euler (XYZ) frame.
+ * Per-axis rotation limits (radians) in a joint's LOCAL Euler (XYZ) frame. A
+ * shoulder carried by a rotated blade is limited relative to the trunk instead.
  * Axes the joint cannot rotate use `[0, 0]`, e.g. a knee is a pure hinge.
  */
 export interface JointLimits {
@@ -97,16 +99,16 @@ export function solveCCD(chain: IkChain, iterations = 10, tolerance = 1e-4): num
   return TMP_EFF.distanceToSquared(target);
 }
 
-/** Clamp a joint's local rotation into its per-axis Euler box, if it has one. */
-function clampToLimits(joint: THREE.Object3D, limits: JointLimits | null | undefined): void {
+/** Clamp a joint's rotation into its per-axis Euler box, if it has one. */
+export function clampToLimits(joint: THREE.Object3D, limits: JointLimits | null | undefined): void {
   if (!limits) return;
-  TMP_EULER.setFromQuaternion(joint.quaternion, "XYZ");
+  readTrunkEuler(joint, TMP_EULER);
   const x = THREE.MathUtils.clamp(TMP_EULER.x, limits.x[0], limits.x[1]);
   const y = THREE.MathUtils.clamp(TMP_EULER.y, limits.y[0], limits.y[1]);
   const z = THREE.MathUtils.clamp(TMP_EULER.z, limits.z[0], limits.z[1]);
   if (x === TMP_EULER.x && y === TMP_EULER.y && z === TMP_EULER.z) return;
   TMP_EULER.set(x, y, z, "XYZ");
-  joint.quaternion.setFromEuler(TMP_EULER);
+  writeTrunkEuler(joint, TMP_EULER);
 }
 
 function topmostParent(node: THREE.Object3D): THREE.Object3D {

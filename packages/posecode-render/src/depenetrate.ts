@@ -25,7 +25,9 @@
 
 import * as THREE from "three";
 import { eulerRomFor } from "posecode-parser";
+import { clampToLimits, type JointLimits } from "./ik.js";
 import type { Mannequin } from "./mannequin.js";
+import { readTrunkEuler } from "./scapula.js";
 
 const DEG = Math.PI / 180;
 
@@ -107,22 +109,13 @@ export function rotateJoint(
   joint: THREE.Object3D,
   axis: THREE.Vector3,
   angle: number,
-  limits: { x: [number, number]; y: [number, number]; z: [number, number] } | null,
+  limits: JointLimits | null,
 ): void {
   joint.parent?.getWorldQuaternion(TMP_PARENT_Q);
   const localAxis = TMP_AXIS.copy(axis).applyQuaternion(TMP_PARENT_Q.invert());
   TMP_Q.setFromAxisAngle(localAxis, angle);
   joint.quaternion.premultiply(TMP_Q);
-  if (limits) {
-    TMP_EULER.setFromQuaternion(joint.quaternion, "XYZ");
-    const x = THREE.MathUtils.clamp(TMP_EULER.x, limits.x[0], limits.x[1]);
-    const y = THREE.MathUtils.clamp(TMP_EULER.y, limits.y[0], limits.y[1]);
-    const z = THREE.MathUtils.clamp(TMP_EULER.z, limits.z[0], limits.z[1]);
-    if (x !== TMP_EULER.x || y !== TMP_EULER.y || z !== TMP_EULER.z) {
-      TMP_EULER.set(x, y, z, "XYZ");
-      joint.quaternion.setFromEuler(TMP_EULER);
-    }
-  }
+  clampToLimits(joint, limits);
   joint.updateMatrixWorld(true);
 }
 
@@ -130,10 +123,10 @@ export function rotateJoint(
 export function widenedLimits(
   boneId: string,
   joint: THREE.Object3D,
-): { x: [number, number]; y: [number, number]; z: [number, number] } | null {
+): JointLimits | null {
   const rom = eulerRomFor(boneId);
   if (!rom) return null;
-  TMP_EULER.setFromQuaternion(joint.quaternion, "XYZ");
+  readTrunkEuler(joint, TMP_EULER);
   const widen = (min: number, max: number, cur: number): [number, number] => [
     Math.min(min * DEG, cur),
     Math.max(max * DEG, cur),

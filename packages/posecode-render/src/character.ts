@@ -29,6 +29,8 @@ const BONE_MAP: Record<string, string> = {
   chest: "Spine2",
   neck: "Neck",
   head: "Head",
+  scapula_left: "LeftShoulder",
+  scapula_right: "RightShoulder",
   shoulder_left: "LeftArm",
   elbow_left: "LeftForeArm",
   wrist_left: "LeftHand",
@@ -52,6 +54,12 @@ const BONE_MAP: Record<string, string> = {
   ring_right: "RightHandRing1",
   pinky_right: "RightHandPinky1",
 };
+
+/**
+ * Bones a character may lack. Without clavicles the rig still loads and poses;
+ * it just cannot show authored shoulder-blade movement.
+ */
+const OPTIONAL_BONES: ReadonlySet<string> = new Set(["scapula_left", "scapula_right"]);
 
 /** Distal phalanges that mirror a driver finger's curl (bone → curl factor). */
 const PHALANX_FOLLOW: [suffix: string, factor: number][] = [
@@ -143,8 +151,11 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
     if (!n) throw new Error(`character: missing bone ${BONE_MAP[driverId]} (${driverId})`);
     return n;
   };
-  // Every driver bone must exist before we touch anything.
-  for (const id of Object.keys(BONE_MAP)) bone(id);
+  // Every required driver bone must exist before we touch anything.
+  const mappedIds = Object.keys(BONE_MAP).filter(
+    (id) => !OPTIONAL_BONES.has(id) || byName.has(BONE_MAP[id]!),
+  );
+  for (const id of mappedIds) bone(id);
 
   charScene.updateMatrixWorld(true);
 
@@ -238,7 +249,7 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
 
   // Joint positions AFTER the wrapper scale (worldPos sees the scaled tree).
   const jointPos = new Map<string, THREE.Vector3>();
-  for (const id of Object.keys(BONE_MAP)) {
+  for (const id of mappedIds) {
     jointPos.set(id, worldPos(bone(id)));
   }
 
@@ -254,6 +265,9 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
   offsetOf("neck", "chest");
   offsetOf("head", "neck");
   for (const side of ["left", "right"] as const) {
+    // Shoulders are measured from the chest even when a clavicle splits the
+    // span (see Proportions.offsets). The clavicle keeps its designed rest.
+    if (jointPos.has(`scapula_${side}`)) offsetOf(`scapula_${side}`, "chest");
     offsetOf(`shoulder_${side}`, "chest");
     offsetOf(`elbow_${side}`, `shoulder_${side}`);
     offsetOf(`wrist_${side}`, `elbow_${side}`);
@@ -294,7 +308,7 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
   const mapped: MappedBone[] = [];
   const mappedByNode = new Map<THREE.Object3D, MappedBone>();
   const mappedById = new Map<string, MappedBone>();
-  for (const [driverId] of Object.entries(BONE_MAP)) {
+  for (const driverId of mappedIds) {
     const node = bone(driverId);
     const mb: MappedBone = {
       driverId,

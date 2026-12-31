@@ -17,6 +17,7 @@ import type {
   TimingMode,
 } from "posecode-parser";
 import { poseFor, type PoseSpec } from "./poses.js";
+import { SCAPULA_PAIRS } from "./scapula.js";
 
 const DEG = Math.PI / 180;
 
@@ -396,6 +397,7 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
         }) as EulerDegTuple;
         node.quaternion.copy(eulerToQuat(value));
       }
+      counterRotateShoulders(bonesUsed, bones);
       // Root facing/position use the scalar analogue of the joint squad spline:
       // cubic Hermite with time-aware centered tangents. This carries velocity
       // through `flow` waypoints instead of hitting every travel point with a
@@ -436,6 +438,29 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
       };
     },
   };
+}
+
+/**
+ * Scapula coupling: cancel each authored blade's rotation at its shoulder, so
+ * the blade translates the arm without swinging it. Unlike the hip hinge this
+ * cannot be baked into the keyframes: blade and shoulder turn about different
+ * axes, so their Euler channels do not subtract, and interpolating a baked
+ * pair would let the arm drift between keyframes.
+ */
+function counterRotateShoulders(
+  bonesUsed: readonly string[],
+  bones: Map<string, THREE.Object3D>,
+): void {
+  for (const pair of SCAPULA_PAIRS) {
+    if (!bonesUsed.includes(pair.scapula)) continue;
+    const scapula = bones.get(pair.scapula);
+    const shoulder = bones.get(pair.shoulder);
+    if (!scapula || !shoulder) continue;
+    // Nothing else rewrites an unauthored shoulder, so start it from neutral
+    // rather than from the previous sample's counter-rotation.
+    if (!bonesUsed.includes(pair.shoulder)) shoulder.quaternion.identity();
+    shoulder.quaternion.premultiply(scapula.quaternion.clone().invert());
+  }
 }
 
 function snapshot(curr: Map<string, EulerDegTuple>): Map<string, EulerDegTuple> {

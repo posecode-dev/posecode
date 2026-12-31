@@ -1,6 +1,7 @@
 /** Semantic contact-orientation helpers shared by viewer and eval. */
 import * as THREE from "three";
 import { eulerRomFor, type PinTarget, type ReachTarget, type GripTarget } from "posecode-parser";
+import { readTrunkEuler, writeTrunkEuler } from "./scapula.js";
 import type { Mannequin } from "./mannequin.js";
 import { effectorBoneId } from "./reach.js";
 
@@ -766,12 +767,12 @@ export function swingArms(
     if (!shoulder || !contraHip) continue;
     HIP_EULER.setFromQuaternion(contraHip.quaternion, "XYZ");
     if (Math.abs(HIP_EULER.x) < 1e-3) continue; // legs still → no swing
-    SWING_EULER.setFromQuaternion(shoulder.quaternion, "XYZ");
+    readTrunkEuler(shoulder, SWING_EULER);
     // This pass runs every render frame. Assign the procedural channel instead
     // of adding to last frame's result, otherwise an unauthored shoulder keeps
     // accumulating rotation (most visibly the left arm in a forward lunge).
     SWING_EULER.x = HIP_EULER.x * SWING_GAIN;
-    shoulder.quaternion.setFromEuler(SWING_EULER);
+    writeTrunkEuler(shoulder, SWING_EULER);
     changed = true;
   }
   if (changed) m.root.updateMatrixWorld(true);

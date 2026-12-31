@@ -869,6 +869,8 @@ to a skinned GLB to replace the bundled Mixamo character. Requirements:
   - Fingers (first phalanx only): `LeftHandThumb1`, `LeftHandIndex1`,
     `LeftHandMiddle1`, `LeftHandRing1`, `LeftHandPinky1`, and the
     `RightHand*1` equivalents
+- **Optional bones:** `LeftShoulder` and `RightShoulder` (the clavicles). A rig
+  without them still loads, but it cannot show shoulder-blade movement.
 
 If any required bone is missing, loading the character rejects and the
 viewer silently falls back to the zero-asset procedural figure — a bad rig

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { eulerRomFor } from "posecode-parser";
 import type { Mannequin } from "./mannequin.js";
 import { solveCCD, type JointLimits } from "./ik.js";
+import { readTrunkEuler } from "./scapula.js";
 
 const DEG = Math.PI / 180;
 const REACH_EULER = new THREE.Euler();
@@ -52,6 +53,8 @@ export function effectorBoneId(effector: string): string {
  * Knee contact rotates the hip only: the knee itself is the endpoint, not a
  * joint that may rotate itself toward its own target. Fists share the arm
  * chain with palms while retaining distinct contact geometry in contacts.ts.
+ * The arm chain starts at the shoulder: a reach never moves the shoulder
+ * blades, which only follow authored `scapula_*` targets.
  */
 export function reachChain(
   m: Mannequin,
@@ -86,7 +89,7 @@ export function widenedJointLimits(
 ): JointLimits | null {
   const rom = eulerRomFor(boneId);
   if (!rom) return null;
-  REACH_EULER.setFromQuaternion(node.quaternion, "XYZ");
+  readTrunkEuler(node, REACH_EULER);
   return {
     x: widen(rom.x.min * DEG, rom.x.max * DEG, REACH_EULER.x),
     y: widen(rom.y.min * DEG, rom.y.max * DEG, REACH_EULER.y),

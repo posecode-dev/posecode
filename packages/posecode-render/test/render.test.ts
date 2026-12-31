@@ -14,9 +14,9 @@ import { parse, eulerRomFor } from "posecode-parser";
 const DEG = Math.PI / 180;
 
 describe("mannequin", () => {
-  it("exposes all 27 named bones (incl. fingers)", () => {
+  it("exposes all 29 named bones (incl. shoulder blades and fingers)", () => {
     const m = buildMannequin();
-    expect(m.bones.size).toBe(27);
+    expect(m.bones.size).toBe(29);
     for (const id of [
       "pelvis",
       "chest",
