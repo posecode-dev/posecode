@@ -46,17 +46,18 @@ function expectArmInRom(m: Mannequin, label: string): void {
   }
 }
 
-function example(id: string) {
-  const { ir } = parse(
-    readFileSync(new URL(`../../../spec/examples/${id}.posecode`, import.meta.url), "utf8"),
-  );
+const exampleSource = (id: string): string =>
+  readFileSync(new URL(`../../../spec/examples/${id}.posecode`, import.meta.url), "utf8");
+
+/** Replays the grip part of a frame on ONE reused skeleton, like the viewer. */
+function replay(source: string) {
+  const { ir } = parse(source);
   const timeline = buildTimeline(ir!);
   const { anchors } = buildProps(ir!.props);
   const resolve = ({ anchor }: GripTarget): THREE.Vector3 | null => anchors.get(anchor)?.clone() ?? null;
   const m = buildMannequin();
   const rest = m.root.position.clone();
   const poseAt = (time: number): GripTarget[] => {
-    for (const bone of m.bones.values()) bone.quaternion.identity();
     m.root.position.copy(rest);
     const { grips } = timeline.sample(time, m.bones);
     solveGrips(m, grips, resolve);
@@ -66,6 +67,10 @@ function example(id: string) {
     poseAt(timeline.segments.find((segment) => segment.name === name)!.end - 1e-4);
   return { m, timeline, resolve, poseAt, endOf };
 }
+const example = (id: string) => replay(exampleSource(id));
+const ARM_JOINTS = SIDES.flatMap((side) => ["shoulder", "elbow", "wrist"].map((j) => `${j}_${side}`));
+const readArms = (m: Mannequin): THREE.Quaternion[] =>
+  ARM_JOINTS.map((id) => m.bones.get(id)!.quaternion.clone());
 
 describe("solveArm", () => {
   it("puts the hand on target facing the right way, inside ROM", () => {
@@ -145,6 +150,16 @@ describe("floor palms", () => {
     }
   });
 
+  it("flattens the fingers in step with the contact weight", () => {
+    const curlAt = (weight: number): number => {
+      const m = buildMannequin();
+      alignFloorContacts(m, [{ effector: "hand_left", target: "floor", weight }], []);
+      return Math.abs(m.bones.get("index_left")!.rotation.x) / DEG;
+    };
+    expect(curlAt(0.001)).toBeLessThan(1);
+    expect(curlAt(0.5)).toBeGreaterThan(curlAt(0.1));
+  });
+
   it("leaves authored fingers alone", () => {
     const m = buildMannequin();
     m.bones.get("index_left")!.rotation.x = -1;
@@ -202,20 +217,52 @@ describe("bar grips", () => {
 
   it.each(["pull-up", "chin-up", "triceps-dips"])("%s never snaps between frames", (id) => {
     const { m, timeline, poseAt } = example(id);
-    const joints = SIDES.flatMap((side) => ["shoulder", "elbow", "wrist"].map((j) => `${j}_${side}`));
-    const read = (): THREE.Quaternion[] => joints.map((j) => m.bones.get(j)!.quaternion.clone());
     for (const segment of timeline.segments) {
       let previous: THREE.Quaternion[] | null = null;
       for (let time = segment.start + 1e-3; time < segment.end; time += 1 / 60) {
         if (poseAt(time).length === 0) break;
-        const current = read();
+        const current = readArms(m);
         previous?.forEach((q, i) => {
           const step = q.angleTo(current[i]!) / DEG;
-          expect(step, `${segment.name} ${joints[i]} at ${time.toFixed(2)}s`).toBeLessThan(12);
+          expect(step, `${segment.name} ${ARM_JOINTS[i]} at ${time.toFixed(2)}s`).toBeLessThan(12);
         });
         previous = current;
       }
     }
+  });
+
+  it.each(["pull-up", "chin-up", "triceps-dips"])(
+    "%s poses a frame the same way whatever was played before it",
+    (id) => {
+      const played = example(id);
+      for (const segment of played.timeline.segments) {
+        const time = (segment.start + segment.end) / 2;
+        for (let i = 0; i < 30; i++) played.poseAt(time);
+        const fresh = example(id);
+        fresh.poseAt(time);
+        readArms(fresh.m).forEach((q, i) => {
+          expect(q.angleTo(readArms(played.m)[i]!) / DEG, `${segment.name} ${ARM_JOINTS[i]}`).toBeLessThan(0.01);
+        });
+      }
+    },
+  );
+
+  it("turns the hands over gradually when the forearms roll on the bar", () => {
+    const step = (name: string, roll: string): string =>
+      `  step "${name}" 1s flow:\n    shoulders: flex 175\n    elbows: flex 5\n    elbows: ${roll}\n    grip: hands bar\n`;
+    const { m, poseAt } = replay(
+      `posecode exercise "Regrip"\n  rig humanoid\n  prop bar\n  pose start = standing\n${step("Over", "pronate 80")}${step("Under", "supinate 0")}  repeat 1\n`,
+    );
+    poseAt(0.999);
+    expect(palm(m, "left").z).toBeGreaterThan(0.6);
+    let previous = palm(m, "left");
+    for (let time = 1.001; time < 2; time += 1 / 60) {
+      poseAt(time);
+      const current = palm(m, "left");
+      expect(current.angleTo(previous) / DEG, time.toFixed(2)).toBeLessThan(35);
+      previous = current;
+    }
+    expect(palm(m, "left").z).toBeLessThan(-0.6);
   });
 
   it("ignores a grip whose anchor does not resolve", () => {

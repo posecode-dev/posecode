@@ -455,8 +455,11 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    also available. A grip resolves independent left/right anchors and solves each
    whole arm so that the bar lies across the palm inside the closed fingers; the
    anchor is the centre of the grip, not the wrist joint. On an overhead bar the
-   forearm chooses the grip: `pronate` takes it overhand (a pull-up), and
-   `pronate 0` or any `supinate` takes it underhand (a chin-up). On dip rails the
+   forearm chooses the grip: `pronate 50` or more takes it overhand (a pull-up),
+   and `pronate 30` or less, or any `supinate`, takes it underhand (a chin-up).
+   Between those the hand turns from one to the other. A document that authors
+   no forearm roll keeps the roll of its start pose, which is overhand for
+   `standing`. On dip rails the
    palms press down with the thumbs forward. The matching prop must be declared. Use grips, rather than hand pins, for hangs,
    pull-ups, and dips.
 8. **Spatial choreography**: `turn: <deg>` rotates the figure's facing (yaw

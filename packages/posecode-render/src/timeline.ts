@@ -343,6 +343,8 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
     }
   }
 
+  const authoredBones: ReadonlySet<string> = new Set(bonesUsed);
+
   const duration = t;
 
   // Phase segments (skip K0 start anchor and the trailing reset wrap).
@@ -384,6 +386,12 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
       // Neighbors for the time-aware semantic-channel tangents.
       const kPrev = keyframes[Math.max(0, i - 1)]!;
       const kNext = keyframes[Math.min(keyframes.length - 1, i + 2)]!;
+      // The contact solvers also turn joints the document never mentions (a
+      // wrist on a bar). Clear those, or each frame would start from the last
+      // one's solution and the pose would depend on playback history.
+      for (const [bone, node] of bones) {
+        if (!authoredBones.has(bone)) node.quaternion.identity();
+      }
       for (const bone of bonesUsed) {
         const node = bones.get(bone);
         if (!node) continue;
@@ -460,9 +468,6 @@ function poseShoulderGirdle(
     const scapula = bones.get(pair.scapula);
     const shoulder = bones.get(pair.shoulder);
     if (!scapula || !shoulder) continue;
-    // Nothing else rewrites an unauthored shoulder, so start it from neutral
-    // rather than from the previous sample's counter-rotation.
-    if (!bonesUsed.includes(pair.shoulder)) shoulder.quaternion.identity();
     if (rhythm) {
       const { x, y, z } = GIRDLE_EULER.setFromQuaternion(scapula.quaternion, "XYZ");
       const target: EulerDegTuple = authored ? [x / DEG, y / DEG, z / DEG] : [0, 0, 0];

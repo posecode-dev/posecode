@@ -518,7 +518,7 @@ posecode exercise "Body-weight hip hinge"
   closes the fingers. Declare `prop bar` or `prop dip-bars` first. Prefer this
   to multiple pins for a pull-up, hang, or dip. On an overhead bar
   `elbows: pronate 80` gives an overhand grip (pull-up) and `elbows: supinate 0`
-  an underhand grip (chin-up).
+  an underhand grip (chin-up). Always author one of them.
 - **Shoulder blades**: author `scapulae` when the blades are the point of the
   movement: a shrug, a scapular push-up, a prone Y/T/A raise, or the set at the
   start of a pull-up. Keep the elbows and shoulders still in those phases so the

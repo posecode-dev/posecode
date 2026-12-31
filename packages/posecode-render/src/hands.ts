@@ -60,11 +60,13 @@ const FINGER_EXTEND_MAX = 20 * DEG;
 /**
  * Lay each finger along the floor whatever the palm's remaining tilt. When the
  * wrist runs out of extension the heel of the hand rises; the knuckles then
- * extend and the finger pads stay down, as they do on a real hand.
+ * extend and the finger pads stay down, as they do on a real hand. `weight`
+ * blends from the current curl, so the fingers settle as the contact fades in.
  */
 export function flattenFloorFingers(
   m: Mannequin,
   side: HandSide,
+  weight: number,
   authoredFingers: ReadonlySet<string> = new Set(),
 ): void {
   const wrist = m.bones.get(`wrist_${side}`);
@@ -86,7 +88,11 @@ export function flattenFloorFingers(
     const a = wrap(phase + offset);
     const b = wrap(phase - offset);
     const angle = Math.abs(a) < Math.abs(b) ? a : b;
-    bone.rotation.set(THREE.MathUtils.clamp(angle, -FINGER_FLEX_MAX, FINGER_EXTEND_MAX), 0, 0);
+    const flat = new THREE.Quaternion().setFromAxisAngle(
+      X,
+      THREE.MathUtils.clamp(angle, -FINGER_FLEX_MAX, FINGER_EXTEND_MAX),
+    );
+    bone.quaternion.slerp(flat, THREE.MathUtils.clamp(weight, 0, 1));
   }
   m.root.updateMatrixWorld(true);
 }
@@ -133,24 +139,38 @@ export function gripContactPoint(m: Mannequin, grip: GripTarget): THREE.Vector3 
 }
 
 /**
- * How a hand sits on its bar. An overhead bar is taken overhand (palm away from
- * the face, thumbs toward each other) unless the forearm is authored in
- * supination, which turns it into a chin-up grip. The hand may pitch around a
- * round bar, so its palm direction is only a preference. Dip rails run front to
- * back: palm down, thumb forward. `facing` is +1 or -1 along world Z.
+ * Forearm pronation (radians) at which an overhead grip is fully underhand and
+ * fully overhand. Between them the hand turns around, so a document that rolls
+ * the forearms while it holds the bar changes grip smoothly.
+ */
+const UNDERHAND_UP_TO = 30 * DEG;
+const OVERHAND_FROM = 50 * DEG;
+
+/**
+ * How a hand sits on its bar. On an overhead bar, forearm roll chooses between
+ * overhand (palm away from the face, thumbs toward each other) and underhand
+ * (the chin-up grip). The hand may pitch around a round bar, so its palm
+ * direction is only a preference. Dip rails run front to back: palm down, thumb
+ * forward. `facing` is +1 or -1 along world Z.
  */
 function gripAim(
   side: HandSide,
   anchor: string,
-  underhand: boolean,
+  pronation: number,
   facing: number,
 ): Pick<HandGoal, "palm" | "palmWeight" | "thumb" | "thumbWeight"> {
   const front = PALM_AXIS.clone().multiplyScalar(facing);
   if (isDipRail(anchor)) return { palm: DOWN, palmWeight: 1, thumb: front, thumbWeight: 0.6 };
   const medial = X.clone().multiplyScalar(side === "left" ? -facing : facing);
-  return underhand
-    ? { palm: front.negate(), palmWeight: 0.15, thumb: medial.negate(), thumbWeight: 1 }
-    : { palm: front, palmWeight: 0.15, thumb: medial, thumbWeight: 1 };
+  // Half a turn about the vertical, passing through palms-facing-each-other.
+  const turn = Math.PI * THREE.MathUtils.smoothstep(pronation, UNDERHAND_UP_TO, OVERHAND_FROM);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return {
+    palm: front.clone().multiplyScalar(-cos).addScaledVector(medial, sin),
+    palmWeight: 0.15,
+    thumb: medial.clone().multiplyScalar(-cos).addScaledVector(front, -sin),
+    thumbWeight: 1,
+  };
 }
 
 /** Which way along world Z the figure faces its bar. */
@@ -159,8 +179,6 @@ function facingOf(m: Mannequin): number {
   return front.z < 0 ? -1 : 1;
 }
 
-/** Forearm pronation (radians) below which an overhead grip is underhand. */
-const UNDERHAND_BELOW = 5 * DEG;
 const GRIP_ITERATIONS = 4;
 
 /**
@@ -186,7 +204,7 @@ export function solveGrips(
     const goal: HandGoal = {
       local: gripLocal(m, side, grip.anchor),
       target,
-      ...gripAim(side, grip.anchor, pronation < UNDERHAND_BELOW, facing),
+      ...gripAim(side, grip.anchor, pronation, facing),
     };
     return [{ grip, side, goal }];
   });

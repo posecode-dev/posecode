@@ -135,7 +135,7 @@ export function alignFloorContacts(
   for (const [side, contact] of contacts) {
     if (contact.kind === "palm") {
       changed = placeFloorPalm(m, side, contact.weight) || changed;
-      flattenFloorFingers(m, side, authoredFingers);
+      flattenFloorFingers(m, side, contact.weight, authoredFingers);
     } else {
       changed = alignWristNormal(m, side, FIST_LOCAL_NORMAL, contact.weight) || changed;
     }
