@@ -21,7 +21,6 @@ posecode exercise "Dead hang"
     shoulders: flex 0
     elbows: flex 0
     elbows: pronate 80
-    fingers: flex 0
     ground-lock: feet
     cue "Drop down off the bar and shake out the arms"
 

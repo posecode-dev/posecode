@@ -14,8 +14,10 @@ import type {
   PinTarget,
   PosecodeIR,
   ReachTarget,
+  RhythmName,
 } from "posecode-parser";
 import { poseFor } from "./poses.js";
+import { SCAPULA_PAIRS, bladeEulerDeg, counterRotatedShoulderDeg, degToQuat } from "./scapula.js";
 
 export const UNIMATE_CONSTRAINT_SCHEMA = "posecode.unimate.constraints.v1" as const;
 
@@ -106,6 +108,8 @@ export const POSECODE_MIXAMO_BINDINGS: readonly UniMateBoneBinding[] = [
   { posecode: "chest", mixamo: "Spine2" },
   { posecode: "neck", mixamo: "Neck" },
   { posecode: "head", mixamo: "Head" },
+  { posecode: "scapula_left", mixamo: "LeftShoulder" },
+  { posecode: "scapula_right", mixamo: "RightShoulder" },
   { posecode: "shoulder_left", mixamo: "LeftArm" },
   { posecode: "elbow_left", mixamo: "LeftForeArm" },
   { posecode: "wrist_left", mixamo: "LeftHand" },
@@ -167,6 +171,7 @@ export function buildUniMateConstraintManifest(
       baseRotation,
       0,
       emptyConstraints(),
+      ir.rhythm,
     ),
   ];
   const clips: UniMatePromptClip[] = [];
@@ -206,6 +211,7 @@ export function buildUniMateConstraintManifest(
           pins: phase.pins.map((target) => ({ ...target })),
           grips: phase.grips.map((target) => ({ ...target })),
         },
+        ir.rhythm,
       ),
     );
 
@@ -291,6 +297,7 @@ function makeKeyframe(
   rotationDeg: EulerTuple,
   yawDeg: number,
   constraints: UniMateConstraintSet,
+  rhythm: RhythmName | undefined,
 ): UniMateConstraintKeyframe {
   const pose = new Map<string, EulerTuple>();
   for (const [bone, euler] of authored) pose.set(bone, [...euler]);
@@ -303,6 +310,16 @@ function makeKeyframe(
       const [x, y, z] = authored.get(hip) ?? [0, 0, 0];
       pose.set(hip, [Math.max(-135, Math.min(20, x - pelvisX)), y, z]);
     }
+  }
+
+  // Match the renderer's girdle coupling: the blade follows any rhythm, and the
+  // arm keeps its trunk-relative angle.
+  for (const { scapula, shoulder } of SCAPULA_PAIRS) {
+    const arm = authored.get(shoulder) ?? [0, 0, 0];
+    const blade = bladeEulerDeg(scapula, authored.get(scapula) ?? [0, 0, 0], degToQuat(arm), rhythm);
+    if (blade.every((degrees) => degrees === 0)) continue;
+    pose.set(scapula, blade);
+    pose.set(shoulder, counterRotatedShoulderDeg(blade, arm));
   }
 
   return {

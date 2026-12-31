@@ -12,11 +12,13 @@ import type {
   Axis,
   PosecodeIR,
   ReachTarget,
+  RhythmName,
   PinTarget,
   GripTarget,
   TimingMode,
 } from "posecode-parser";
 import { poseFor, type PoseSpec } from "./poses.js";
+import { SCAPULA_PAIRS, bladeEulerDeg } from "./scapula.js";
 
 const DEG = Math.PI / 180;
 
@@ -60,6 +62,14 @@ export interface WeightedReachTarget extends ReachTarget {
   weight: number;
 }
 
+/**
+ * A bar grip blended across a phase boundary: the hand travels to the bar as
+ * the weight rises and lets go as it falls, so the body never jumps.
+ */
+export interface WeightedGripTarget extends GripTarget {
+  weight: number;
+}
+
 export interface BuiltTimeline {
   duration: number;
   repeat: number;
@@ -79,7 +89,7 @@ export interface BuiltTimeline {
     groundLock: string[];
     reaches: WeightedReachTarget[];
     pins: PinTarget[];
-    grips: GripTarget[];
+    grips: WeightedGripTarget[];
     /** Interpolated root facing (yaw about world Y, radians). */
     rootYaw: number;
     /** Interpolated root ground offset (world X/Z metres) from the load spot. */
@@ -187,24 +197,39 @@ function posesEqual(
   return true;
 }
 
+/** Fade constraints in and out across a phase boundary, keyed by `key`. */
+function blendTargets<T>(
+  from: readonly T[],
+  to: readonly T[],
+  t: number,
+  key: (target: T) => string,
+): (T & { weight: number })[] {
+  // Springy easings overshoot; a weight stays a share between 0 and 1.
+  const share = Math.min(1, Math.max(0, t));
+  const previous = new Map(from.map((target) => [key(target), target]));
+  const next = new Map(to.map((target) => [key(target), target]));
+  const leaving = [...previous]
+    .map(([id, target]) => ({ ...target, weight: next.has(id) ? 1 : 1 - share }));
+  const arriving = [...next]
+    .filter(([id]) => !previous.has(id))
+    .map(([, target]) => ({ ...target, weight: share }));
+  return [...leaving, ...arriving].filter(({ weight }) => weight > 1e-6);
+}
+
 function blendReaches(
   from: readonly ReachTarget[],
   to: readonly ReachTarget[],
   t: number,
 ): WeightedReachTarget[] {
-  const key = (reach: ReachTarget): string => `${reach.effector}\u0000${reach.target}`;
-  const previous = new Map(from.map((reach) => [key(reach), reach]));
-  const next = new Map(to.map((reach) => [key(reach), reach]));
-  const blended: WeightedReachTarget[] = [];
-  for (const [id, reach] of previous) {
-    const weight = next.has(id) ? 1 : 1 - t;
-    if (weight > 1e-6) blended.push({ ...reach, weight });
-  }
-  for (const [id, reach] of next) {
-    if (previous.has(id)) continue;
-    if (t > 1e-6) blended.push({ ...reach, weight: t });
-  }
-  return blended;
+  return blendTargets(from, to, t, (reach) => `${reach.effector}\u0000${reach.target}`);
+}
+
+function blendGrips(
+  from: readonly GripTarget[],
+  to: readonly GripTarget[],
+  t: number,
+): WeightedGripTarget[] {
+  return blendTargets(from, to, t, (grip) => `${grip.effector}\u0000${grip.anchor}`);
 }
 
 export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
@@ -341,6 +366,8 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
     }
   }
 
+  const authoredBones: ReadonlySet<string> = new Set(bonesUsed);
+
   const duration = t;
 
   // Phase segments (skip K0 start anchor and the trailing reset wrap).
@@ -382,6 +409,12 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
       // Neighbors for the time-aware semantic-channel tangents.
       const kPrev = keyframes[Math.max(0, i - 1)]!;
       const kNext = keyframes[Math.min(keyframes.length - 1, i + 2)]!;
+      // The contact solvers also turn joints the document never mentions (a
+      // wrist on a bar). Clear those, or each frame would start from the last
+      // one's solution and the pose would depend on playback history.
+      for (const [bone, node] of bones) {
+        if (!authoredBones.has(bone)) node.quaternion.identity();
+      }
       for (const bone of bonesUsed) {
         const node = bones.get(bone);
         if (!node) continue;
@@ -396,6 +429,7 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
         }) as EulerDegTuple;
         node.quaternion.copy(eulerToQuat(value));
       }
+      poseShoulderGirdle(bonesUsed, bones, ir.rhythm);
       // Root facing/position use the scalar analogue of the joint squad spline:
       // cubic Hermite with time-aware centered tangents. This carries velocity
       // through `flow` waypoints instead of hitting every travel point with a
@@ -430,13 +464,44 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
         groundLock: b.groundLock,
         reaches: blendReaches(a.reaches, b.reaches, eased),
         pins: b.pins,
-        grips: b.grips,
+        grips: blendGrips(a.grips, b.grips, eased),
         rootYaw,
         rootOffset,
       };
     },
   };
 }
+
+/**
+ * Shoulder-girdle coupling. Adds the rhythm's share to each blade, then cancels
+ * the blade's rotation at its shoulder, so it translates the arm without
+ * swinging it. Unlike the hip hinge this cannot be baked into the keyframes:
+ * blade and shoulder turn about different axes, so their Euler channels do not
+ * subtract, and interpolating a baked pair would let the arm drift between
+ * keyframes.
+ */
+function poseShoulderGirdle(
+  bonesUsed: readonly string[],
+  bones: Map<string, THREE.Object3D>,
+  rhythm: RhythmName | undefined,
+): void {
+  for (const pair of SCAPULA_PAIRS) {
+    const authored = bonesUsed.includes(pair.scapula);
+    if (!authored && !rhythm) continue;
+    const scapula = bones.get(pair.scapula);
+    const shoulder = bones.get(pair.shoulder);
+    if (!scapula || !shoulder) continue;
+    if (rhythm) {
+      const { x, y, z } = GIRDLE_EULER.setFromQuaternion(scapula.quaternion, "XYZ");
+      const target: EulerDegTuple = authored ? [x / DEG, y / DEG, z / DEG] : [0, 0, 0];
+      scapula.quaternion.copy(
+        eulerToQuat(bladeEulerDeg(pair.scapula, target, shoulder.quaternion, rhythm)),
+      );
+    }
+    shoulder.quaternion.premultiply(scapula.quaternion.clone().invert());
+  }
+}
+const GIRDLE_EULER = new THREE.Euler();
 
 function snapshot(curr: Map<string, EulerDegTuple>): Map<string, EulerDegTuple> {
   const out = new Map<string, EulerDegTuple>();

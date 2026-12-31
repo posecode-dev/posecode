@@ -45,6 +45,7 @@ Rules:
 - Angles are absolute targets in degrees at the end of the step, never negative and without a unit. Joints you leave out keep their last angle. Return joints to `0` to recover.
 - Joints and actions (use the plural for both sides, or `knee_left` / `knee_right` for one):
   - `shoulders`, `hips`: `flex` `extend` `abduct` `adduct` `rotate-in` `rotate-out`
+  - `scapulae` (shoulder blades): `protract` `retract` `elevate` `depress`, small angles (at most 20, 20, 30, 10)
   - `elbows`: `flex` `extend` `supinate` `pronate`
   - `wrists`: `flex` `extend` `abduct` `adduct`
   - `knees`, `fingers`: `flex` `extend`
@@ -98,6 +99,7 @@ Each link is the raw source of a validated movement. Start from the closest one.
 - [Standing quad stretch](https://www.posecode.org/moves/quad-stretch.posecode): Mobility, quadriceps
 - [Hip flexion](https://www.posecode.org/moves/hip-flexion.posecode): Education, hip flexors
 - [Spine rotation](https://www.posecode.org/moves/spine-rotation.posecode): Education, obliques
+- [Scapulohumeral rhythm](https://www.posecode.org/moves/scapulohumeral-rhythm.posecode): Education, shoulder blades
 - [Heel raises](https://www.posecode.org/moves/heel-raises.posecode): Physiotherapy, calves
 - [Standing hamstring curl](https://www.posecode.org/moves/hamstring-curl.posecode): Physiotherapy, hamstrings
 - [Standing hip abduction](https://www.posecode.org/moves/hip-abduction.posecode): Physiotherapy, glutes
@@ -118,10 +120,17 @@ Each link is the raw source of a validated movement. Start from the closest one.
 - [Chair pose](https://www.posecode.org/moves/chair.posecode): Yoga, quadriceps
 - [Standing side bend](https://www.posecode.org/moves/sidebend.posecode): Yoga, obliques
 - [Dead bug](https://www.posecode.org/moves/dead-bug.posecode): Physiotherapy, abdominals
+- [Scapular push-up](https://www.posecode.org/moves/scapular-push-up.posecode): Physiotherapy, serratus anterior
+- [Prone A raise](https://www.posecode.org/moves/prone-a-raise.posecode): Physiotherapy, lower trapezius
+- [Prone T raise](https://www.posecode.org/moves/prone-t-raise.posecode): Physiotherapy, middle trapezius
+- [Prone Y raise](https://www.posecode.org/moves/prone-y-raise.posecode): Physiotherapy, lower trapezius
 - [Seated forward fold](https://www.posecode.org/moves/seated-forward-fold.posecode): Yoga, hamstrings
 - [Sit to stand](https://www.posecode.org/moves/sit-to-stand.posecode): Functional, quadriceps
 - [Box squat](https://www.posecode.org/moves/box-squat.posecode): Fitness, quadriceps
 - [Wall sit](https://www.posecode.org/moves/wall-sit.posecode): Fitness, quadriceps
+- [Shoulder shrug](https://www.posecode.org/moves/shoulder-shrug.posecode): Fitness, trapezius
+- [Scapular pull-up](https://www.posecode.org/moves/scapular-pull-up.posecode): Fitness, lower trapezius
+- [Chin-up](https://www.posecode.org/moves/chin-up.posecode): Fitness, lats, biceps
 - [Box step](https://www.posecode.org/moves/box-step.posecode): Dance, full body
 - [Grapevine](https://www.posecode.org/moves/grapevine.posecode): Dance, full body
 - [Waltz box step](https://www.posecode.org/moves/waltz-box.posecode): Dance, full body

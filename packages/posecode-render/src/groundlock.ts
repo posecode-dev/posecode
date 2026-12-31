@@ -34,6 +34,7 @@
 import * as THREE from "three";
 import type { Mannequin } from "./mannequin.js";
 import { floorTargetForEffector } from "./contacts.js";
+import { SCAPULA_PAIRS } from "./scapula.js";
 
 const ROOT_X = new THREE.Vector3(1, 0, 0);
 
@@ -185,7 +186,11 @@ function dropOwnMeshesToFloor(m: Mannequin, boneIds: string[]): void {
   const childBox = new THREE.Box3();
   let found = false;
 
-  for (const id of boneIds) {
+  // The clavicle meshes hang off the blades but are part of the chest's back.
+  const surfaceIds = boneIds.includes("chest")
+    ? [...boneIds, ...SCAPULA_PAIRS.map((pair) => pair.scapula)]
+    : boneIds;
+  for (const id of surfaceIds) {
     const bone = m.bones.get(id);
     if (!bone) continue;
     for (const child of bone.children) {

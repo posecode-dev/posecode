@@ -14,6 +14,7 @@ import {
   MOVEMENT_KINDS,
   AVATAR_NAMES,
   PROP_TYPES,
+  RHYTHM_NAMES,
   RIG_NAMES,
   START_POSE_NAMES,
 } from "./protocol.js";
@@ -82,6 +83,7 @@ const docSchema = z.object({
   name: z.string().min(1),
   rig: z.enum(RIG_NAMES),
   avatar: z.enum(AVATAR_NAMES).optional(),
+  rhythm: z.enum(RHYTHM_NAMES).optional(),
   startPose: z.enum(START_POSE_NAMES).optional(),
   startPoseOverrides: z.array(jointTargetSchema),
   props: z.array(z.enum(PROP_TYPES)),

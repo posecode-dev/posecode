@@ -10,7 +10,7 @@ const DEG = Math.PI / 180;
  * ±X, palms notionally down, legs straight down, facing +Z). World positions
  * below; locals are the diffs since every rest rotation is identity.
  */
-function makeTposeSkeleton(): THREE.Object3D {
+function makeTposeSkeleton(clavicles = true): THREE.Object3D {
   const world = new Map<string, [number, number, number]>([
     ["Hips", [0, 1.0, 0]],
     ["Spine", [0, 1.1, 0]],
@@ -38,6 +38,10 @@ function makeTposeSkeleton(): THREE.Object3D {
     };
     put("Shoulder", "Spine2", [0.05, 1.4, 0]);
     put("Arm", "Shoulder", [0.15, 1.4, 0]);
+    if (!clavicles) {
+      world.delete(`${S}Shoulder`);
+      parents.set(`${S}Arm`, "Spine2");
+    }
     put("ForeArm", "Arm", [0.4, 1.4, 0]);
     put("Hand", "ForeArm", [0.65, 1.4, 0]);
     for (const [fing, y, z] of [
@@ -90,6 +94,8 @@ const CHECKS: [string, string][] = [
   ["pelvis", "Hips"],
   ["chest", "Spine2"],
   ["head", "Head"],
+  ["scapula_left", "LeftShoulder"],
+  ["scapula_right", "RightShoulder"],
   ["shoulder_left", "LeftArm"],
   ["elbow_left", "LeftForeArm"],
   ["wrist_left", "LeftHand"],
@@ -120,6 +126,20 @@ describe("character retargeting", () => {
     expect(hand.y).toBeLessThan(elbow.y - 0.1);
   });
 
+  it("lowers the arms without wringing the forearms or hands", () => {
+    // The rig arrives straight, so only the shoulder should turn: any roll
+    // added at the elbow or wrist pinches the skinned mesh there.
+    const scene = makeTposeSkeleton();
+    rigCharacter(scene);
+    const identity = new THREE.Quaternion();
+    for (const side of ["Left", "Right"]) {
+      for (const joint of ["ForeArm", "Hand", "HandIndex1", "HandMiddle1", "HandPinky1"]) {
+        const node = scene.getObjectByName(`mixamorig${side}${joint}`)!;
+        expect(node.quaternion.angleTo(identity) / DEG, `${side}${joint}`).toBeLessThan(25);
+      }
+    }
+  });
+
   it("keeps the skeletons congruent under an arbitrary posed frame", () => {
     const char = rigCharacter(makeTposeSkeleton());
     const driver = buildMannequin(undefined, char.proportions);
@@ -132,6 +152,8 @@ describe("character retargeting", () => {
     };
     set("pelvis", -30, 0, 0);
     set("chest", 10, 15, 0);
+    set("scapula_left", 0, 18, -9);
+    set("scapula_right", 0, 12, 14);
     set("shoulder_left", -120, 0, 20);
     set("elbow_left", -90, 0, 0);
     set("shoulder_right", 0, 0, -80);
@@ -143,6 +165,18 @@ describe("character retargeting", () => {
     char.sync(driver);
     for (const [driverId, mixamo] of CHECKS) {
       expect(jointGap(driver, char, driverId, mixamo), `${driverId}↔${mixamo}`).toBeLessThan(2e-3);
+    }
+  });
+
+  it("still loads a rig without clavicle bones and keeps its arms congruent", () => {
+    const char = rigCharacter(makeTposeSkeleton(false));
+    const driver = buildMannequin(undefined, char.proportions);
+    driver.bones.get("shoulder_left")!.rotation.x = -120 * DEG;
+    driver.root.updateMatrixWorld(true);
+    char.sync(driver);
+    expect(char.getJointWorldPosition("scapula_left")).toBeNull();
+    for (const [driverId, mixamo] of CHECKS.filter(([id]) => !id.startsWith("scapula"))) {
+      expect(jointGap(driver, char, driverId, mixamo), driverId).toBeLessThan(2e-3);
     }
   });
 

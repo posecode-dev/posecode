@@ -7,7 +7,6 @@ posecode exercise "Triceps dips"
     shoulders: abduct 5
     elbows: flex 5
     elbows: pronate 80
-    fingers: flex 80
     knees: flex 70
     ankles: plantarflex 20
     grip: hands bars
@@ -18,7 +17,6 @@ posecode exercise "Triceps dips"
     shoulders: abduct 5
     elbows: flex 90
     elbows: pronate 80
-    fingers: flex 80
     knees: flex 70
     ankles: plantarflex 20
     grip: hands bars
@@ -29,7 +27,6 @@ posecode exercise "Triceps dips"
     shoulders: abduct 5
     elbows: flex 5
     elbows: pronate 80
-    fingers: flex 80
     knees: flex 70
     ankles: plantarflex 20
     grip: hands bars
@@ -39,7 +36,6 @@ posecode exercise "Triceps dips"
     shoulders: abduct 0
     elbows: flex 0
     elbows: pronate 80
-    fingers: flex 0
     knees: flex 0
     ankles: plantarflex 0
     ground-lock: feet

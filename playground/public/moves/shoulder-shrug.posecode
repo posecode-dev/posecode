@@ -1,0 +1,29 @@
+posecode exercise "Shoulder shrug"
+  rig humanoid
+  pose start = standing
+
+  step "Shrug" 1s settle:
+    scapulae: elevate 28
+    forearms: pronate 80
+    ground-lock: feet
+    cue "Lift both shoulders straight up toward the ears"
+
+  step "Hold" 0.6s flow:
+    scapulae: elevate 28
+    forearms: pronate 80
+    ground-lock: feet
+    cue "Keep the arms long and the neck relaxed"
+
+  step "Press down" 1.4s settle:
+    scapulae: depress 8
+    forearms: pronate 80
+    ground-lock: feet
+    cue "Lower slowly, then slide the shoulder blades down"
+
+  step "Rest" 0.6s settle:
+    scapulae: hold neutral
+    forearms: pronate 80
+    ground-lock: feet
+    cue "Let the shoulders settle"
+
+  repeat 6

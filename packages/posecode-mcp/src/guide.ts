@@ -40,13 +40,14 @@ const FALLBACK_GUIDE = `# Authoring Posecode
 
 When the request is representable, output ONLY the raw \`.posecode\` document,
 with no Markdown fence or prose. If it needs free flight, multiple people,
-arbitrary equipment, exact sign language, or detailed facial/scapular motion,
+arbitrary equipment, exact sign language, or facial motion,
 say that Posecode cannot yet represent the missing capability.
 
 ## Grammar
 \`\`\`
 posecode <kind> "<Name>"          # kind = exercise | stretch | posture
   rig humanoid
+  rhythm scapulohumeral        # optional: shoulder blades follow the arms
   prop <type>                  # optional: chair | wall | bar | box | dip-bars
   pose start = <pose>          # neutral | standing | first-position | plank | supine | prone | seated
   # Or use \`pose start = <pose>:\` with indented, sparse joint overrides.
@@ -60,12 +61,12 @@ posecode <kind> "<Name>"          # kind = exercise | stretch | posture
   repeat <count>
 \`\`\`
 
-Joints: neck head spine chest pelvis, and (singular or plural) shoulders elbows
-forearms wrists hips knees ankles. \`forearms\` aliases the elbow bones for palm
+Joints: neck head spine chest pelvis, and (singular or plural) scapulae shoulders
+elbows forearms wrists hips knees ankles. \`forearms\` aliases the elbow bones for palm
 roll. Actions (degrees are absolute targets): flex/extend,
 abduct/adduct, rotate-in/rotate-out (shoulder/hip), twist-left/twist-right
-(axial joints), supinate/pronate (forearm roll), dorsiflex/plantarflex, hold
-neutral, and hinge (pelvis only). With upright arms at the sides,
+(axial joints), supinate/pronate (forearm roll), dorsiflex/plantarflex,
+protract/retract/elevate/depress (scapulae only), hold neutral, and hinge (pelvis only). With upright arms at the sides,
 \`forearms: pronate 80\` faces the palms inward toward the thighs.
 At zero degrees, \`pronate 0\` and \`supinate 0\` are the same absolute target.
 To customize the opening shape, append \`:\` to \`pose start = <pose>\` and

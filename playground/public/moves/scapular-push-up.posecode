@@ -1,0 +1,20 @@
+posecode exercise "Scapular push-up"
+  rig humanoid
+  pose start = plank
+
+  step "Sink" 1.3s settle:
+    scapulae: retract 20
+    ground-lock: hands, feet
+    cue "Keep the elbows straight and let the chest sink between the shoulder blades"
+
+  step "Push away" 1.3s settle:
+    scapulae: protract 20
+    ground-lock: hands, feet
+    cue "Press the floor away and spread the shoulder blades apart"
+
+  step "Level" 0.8s settle:
+    scapulae: hold neutral
+    ground-lock: hands, feet
+    cue "Return to a level plank"
+
+  repeat 8

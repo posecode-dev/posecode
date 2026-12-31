@@ -324,3 +324,28 @@ describe("grip directive (L3.2)", () => {
     expect(h?.contents.toLowerCase()).toContain("bar");
   });
 });
+
+describe("shoulder-blade vocabulary", () => {
+  const labels = (line: string): string[] => {
+    const source = ['posecode exercise "T"', "  rig humanoid", line].join("\n");
+    return getCompletions(source, 2, line.length).map((item) => item.label);
+  };
+
+  it("completes the rhythm directive and its value", () => {
+    expect(labels("  rhy")).toContain("rhythm");
+    expect(labels("  rhythm ")).toEqual(["scapulohumeral"]);
+  });
+
+  it("offers only blade actions after a blade", () => {
+    const source = ['posecode exercise "T"', "  rig humanoid", '  step "A" 1s flow:', "    scapulae: "].join("\n");
+    const offered = getCompletions(source, 3, "    scapulae: ".length).map((item) => item.label);
+    expect(offered).toEqual(expect.arrayContaining(["protract", "retract", "elevate", "depress"]));
+    expect(offered).not.toContain("flex");
+  });
+
+  it("documents the new words on hover", () => {
+    const source = ['posecode exercise "T"', "  rhythm scapulohumeral", '  step "A" 1s flow:', "    scapulae: protract 10"].join("\n");
+    expect(JSON.stringify(getHover(source, 1, 12))).toMatch(/Ludewig/);
+    expect(JSON.stringify(getHover(source, 3, 16))).toMatch(/around the ribs/);
+  });
+});

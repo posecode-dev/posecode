@@ -22,6 +22,28 @@ describe("rom table", () => {
   });
 });
 
+describe("scapula", () => {
+  it.each([
+    ["protract", 20],
+    ["retract", 20],
+    ["elevate", 30],
+    ["depress", 10],
+  ])("limits %s to %i° of clavicle rotation", (action, max) => {
+    expect(romFor("scapula_left", action)).toEqual({ min: 0, max });
+  });
+
+  it("mirrors the box so both sides allow the same motion", () => {
+    expect(eulerRomFor("scapula_right")).toMatchObject({ y: { min: -20, max: 20 }, z: { min: -30, max: 10 } });
+    expect(eulerRomFor("scapula_left")).toMatchObject({ y: { min: -20, max: 20 }, z: { min: -10, max: 30 } });
+  });
+
+  it("expands the group and rejects actions that belong to other joints", () => {
+    expect(expandJoint("scapulae").sort()).toEqual(["scapula_left", "scapula_right"]);
+    expect(romFor("scapula_left", "flex")).toBeNull();
+    expect(romFor("shoulder_left", "protract")).toBeNull();
+  });
+});
+
 describe("joint vocabulary", () => {
   it("expands symmetric groups into left/right bones", () => {
     expect(expandJoint("elbows").sort()).toEqual(["elbow_left", "elbow_right"]);

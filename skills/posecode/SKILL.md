@@ -43,6 +43,7 @@ Rules:
 - Angles are absolute targets in degrees at the end of the step, never negative and without a unit. Joints you leave out keep their last angle. Return joints to `0` to recover.
 - Joints and actions (use the plural for both sides, or `knee_left` / `knee_right` for one):
   - `shoulders`, `hips`: `flex` `extend` `abduct` `adduct` `rotate-in` `rotate-out`
+  - `scapulae` (shoulder blades): `protract` `retract` `elevate` `depress`, small angles (at most 20, 20, 30, 10)
   - `elbows`: `flex` `extend` `supinate` `pronate`
   - `wrists`: `flex` `extend` `abduct` `adduct`
   - `knees`, `fingers`: `flex` `extend`

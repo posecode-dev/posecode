@@ -20,6 +20,8 @@
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createAvatarGrip } from "./avatar-grip.js";
+import type { HandHold } from "./hands.js";
 import type { Mannequin, Proportions } from "./mannequin.js";
 
 /** Driver bone id → Mixamo bone name (without the "mixamorig" prefix). */
@@ -29,6 +31,8 @@ const BONE_MAP: Record<string, string> = {
   chest: "Spine2",
   neck: "Neck",
   head: "Head",
+  scapula_left: "LeftShoulder",
+  scapula_right: "RightShoulder",
   shoulder_left: "LeftArm",
   elbow_left: "LeftForeArm",
   wrist_left: "LeftHand",
@@ -53,11 +57,20 @@ const BONE_MAP: Record<string, string> = {
   pinky_right: "RightHandPinky1",
 };
 
+/**
+ * Bones a character may lack. Without clavicles the rig still loads and poses;
+ * it just cannot show authored shoulder-blade movement.
+ */
+const OPTIONAL_BONES: ReadonlySet<string> = new Set(["scapula_left", "scapula_right"]);
+
 /** Distal phalanges that mirror a driver finger's curl (bone → curl factor). */
 const PHALANX_FOLLOW: [suffix: string, factor: number][] = [
   ["2", 0.9],
   ["3", 0.7],
 ];
+
+/** How far fanned T-pose fingers are gathered toward the hand axis (0..1). */
+const FINGER_GATHER = 0.5;
 
 /** Driver rest height the character is scaled to (matches the procedural rig). */
 const DRIVER_HEIGHT = 1.75;
@@ -69,8 +82,12 @@ export interface Character {
   group: THREE.Group;
   /** Driver-skeleton overrides making the driver congruent with this mesh. */
   proportions: Proportions;
-  /** Copy the driver's current pose onto the character skeleton. */
-  sync(driver: Mannequin): void;
+  /**
+   * Copy the driver's current pose onto the character skeleton. Hands in
+   * `holds` close around what they hold joint by joint instead of copying the
+   * driver's single curl (see `handHolds`).
+   */
+  sync(driver: Mannequin, holds?: readonly HandHold[]): void;
   /** Restore solved terminal contacts after a mocap layer has overwritten them. */
   correctContacts(driver: Mannequin, boneIds: readonly string[]): void;
   /** Precise CPU-skinned world bounds for diagnostics/export validation. */
@@ -143,8 +160,11 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
     if (!n) throw new Error(`character: missing bone ${BONE_MAP[driverId]} (${driverId})`);
     return n;
   };
-  // Every driver bone must exist before we touch anything.
-  for (const id of Object.keys(BONE_MAP)) bone(id);
+  // Every required driver bone must exist before we touch anything.
+  const mappedIds = Object.keys(BONE_MAP).filter(
+    (id) => !OPTIONAL_BONES.has(id) || byName.has(BONE_MAP[id]!),
+  );
+  for (const id of mappedIds) bone(id);
 
   charScene.updateMatrixWorld(true);
 
@@ -178,9 +198,17 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
     return n.getWorldPosition(new THREE.Vector3());
   };
 
-  // The T-pose palm normal (world -Y) becomes the roll reference for arm
-  // chains; torso/leg chains keep facing forward.
-  const armRollFrom = Y_DOWN;
+  // The T-pose palm normal (world -Y) is the shoulder's roll reference. Below
+  // the shoulder it is useless: the arm then hangs along -Y itself, and a
+  // reference parallel to the bone picks an arbitrary roll (it used to wring
+  // the forearm and hand by 180° each, visibly pinching skinned wrists). From
+  // there on, track where the palm actually faces, read off the knuckles.
+  const palmNormal = (side: "left" | "right"): THREE.Vector3 => {
+    const wrist = worldPos(bone(`wrist_${side}`));
+    const along = worldPos(bone(`middle_${side}`)).sub(wrist);
+    const across = worldPos(bone(`index_${side}`)).sub(worldPos(bone(`pinky_${side}`)));
+    return along.cross(across).multiplyScalar(side === "left" ? 1 : -1).normalize();
+  };
 
   // Torso chain: hips→spine→…→head aim +Y, forward stays +Z.
   const torsoAims: [string, string][] = [
@@ -199,18 +227,22 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
   for (const side of ["left", "right"] as const) {
     const S = side === "left" ? "Left" : "Right";
     // Arms: T-pose (out along ±X, palm down) → straight down, palm forward.
-    aim(bone(`shoulder_${side}`), worldPos(bone(`elbow_${side}`)), Y_DOWN, armRollFrom, Z_FWD);
-    aim(bone(`elbow_${side}`), worldPos(bone(`wrist_${side}`)), Y_DOWN, armRollFrom, Z_FWD);
-    aim(bone(`wrist_${side}`), worldPos(byName.get(`${S}HandMiddle1`)!), Y_DOWN, armRollFrom, Z_FWD);
+    aim(bone(`shoulder_${side}`), worldPos(bone(`elbow_${side}`)), Y_DOWN, Y_DOWN, Z_FWD);
+    aim(bone(`elbow_${side}`), worldPos(bone(`wrist_${side}`)), Y_DOWN, palmNormal(side), Z_FWD);
+    aim(bone(`wrist_${side}`), worldPos(byName.get(`${S}HandMiddle1`)!), Y_DOWN, palmNormal(side), Z_FWD);
     // Fingers: aim each first phalanx along its own knuckle direction so the
     // driver's digit pivot matches, but leave the distal phalanges at their
     // designed rest curl: fully straightened fingers read as spider hands.
+    // T-pose fingers are fanned; an idle hand holds them nearly parallel, so
+    // draw the four long fingers part of the way toward the hand's own axis.
     const wristPos = worldPos(bone(`wrist_${side}`));
+    const palm = palmNormal(side);
     for (const fing of ["thumb", "index", "middle", "ring", "pinky"]) {
       const f1 = bone(`${fing}_${side}`);
       const dir = worldPos(f1).sub(wristPos).normalize();
+      if (fing !== "thumb") dir.lerp(Y_DOWN, FINGER_GATHER).normalize();
       const next = f1.children.find((c) => (c as THREE.Bone).isBone);
-      if (next) aim(f1, worldPos(next), dir, armRollFrom, Z_FWD);
+      if (next) aim(f1, worldPos(next), dir, palm, Z_FWD);
     }
     // Legs: straight down, forward stays +Z. The foot then returns to its own
     // designed stance (heel down, toes forward) below.
@@ -238,7 +270,7 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
 
   // Joint positions AFTER the wrapper scale (worldPos sees the scaled tree).
   const jointPos = new Map<string, THREE.Vector3>();
-  for (const id of Object.keys(BONE_MAP)) {
+  for (const id of mappedIds) {
     jointPos.set(id, worldPos(bone(id)));
   }
 
@@ -254,6 +286,9 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
   offsetOf("neck", "chest");
   offsetOf("head", "neck");
   for (const side of ["left", "right"] as const) {
+    // Shoulders are measured from the chest even when a clavicle splits the
+    // span (see Proportions.offsets). The clavicle keeps its designed rest.
+    if (jointPos.has(`scapula_${side}`)) offsetOf(`scapula_${side}`, "chest");
     offsetOf(`shoulder_${side}`, "chest");
     offsetOf(`elbow_${side}`, `shoulder_${side}`);
     offsetOf(`wrist_${side}`, `elbow_${side}`);
@@ -294,7 +329,7 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
   const mapped: MappedBone[] = [];
   const mappedByNode = new Map<THREE.Object3D, MappedBone>();
   const mappedById = new Map<string, MappedBone>();
-  for (const [driverId] of Object.entries(BONE_MAP)) {
+  for (const driverId of mappedIds) {
     const node = bone(driverId);
     const mb: MappedBone = {
       driverId,
@@ -332,6 +367,8 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
     }
   }
 
+  const closeGrips = createAvatarGrip((name) => byName.get(name));
+
   // Skinned meshes deform far beyond their bind-pose bounds; never cull them.
   group.traverse((o) => {
     const mesh = o as THREE.Mesh;
@@ -347,7 +384,7 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
   const TMP_Q2 = new THREE.Quaternion();
   const TMP_AXIS = new THREE.Vector3();
 
-  function sync(driver: Mannequin): void {
+  function sync(driver: Mannequin, holds: readonly HandHold[] = []): void {
     group.position.copy(driver.root.position);
     group.quaternion.copy(driver.root.quaternion);
 
@@ -382,11 +419,18 @@ export function rigCharacter(charScene: THREE.Object3D): Character {
       }
       const s = Math.sqrt(Math.max(1e-12, 1 - q.w * q.w));
       TMP_AXIS.set(q.x / s, q.y / s, q.z / s);
+      // Only the knuckle bends backward: a hand pressed flat keeps its outer
+      // finger joints straight instead of curling the tips off the floor.
+      if (TMP_AXIS.x > 0) {
+        ph.node.quaternion.copy(ph.restLocal);
+        continue;
+      }
       // Express the curl axis in this phalanx's rest-local frame.
       TMP_AXIS.applyQuaternion(ph.invRestWorld);
       TMP_Q.setFromAxisAngle(TMP_AXIS, angle * ph.factor);
       ph.node.quaternion.copy(ph.restLocal).multiply(TMP_Q);
     }
+    closeGrips(holds, driver);
 
     group.updateMatrixWorld(true);
   }

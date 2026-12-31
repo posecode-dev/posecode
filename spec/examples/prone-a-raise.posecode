@@ -1,0 +1,35 @@
+posecode exercise "Prone A raise"
+  rig humanoid
+  pose start = prone
+
+  step "Set" 0.8s settle:
+    shoulders: abduct 35
+    shoulders: extend 0
+    scapulae: hold neutral
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lie face down with the arms in a A shape"
+
+  step "Lift" 1.2s settle:
+    shoulders: abduct 35
+    shoulders: extend 25
+    scapulae: retract 18
+    scapulae: depress 8
+    chest: extend 8
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lift the hands and slide the shoulder blades back and down"
+
+  step "Lower" 1.2s settle:
+    shoulders: abduct 35
+    shoulders: extend 0
+    scapulae: hold neutral
+    chest: extend 0
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lower the arms with control"
+
+  repeat 8

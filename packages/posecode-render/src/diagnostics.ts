@@ -56,6 +56,7 @@ export function measureConstraintDiagnostics(
   m: Mannequin,
   activeGroundLock: readonly string[],
   activePins: readonly DiagnosticPin[] = [],
+  holdingHands: readonly ("left" | "right")[] = [],
 ): ConstraintDiagnostic[] {
   const out: ConstraintDiagnostic[] = [];
   for (const side of groundedFootSides(activeGroundLock, activePins)) {
@@ -108,7 +109,7 @@ export function measureConstraintDiagnostics(
     }
   }
 
-  for (const collision of measureSelfCollisions(m)) {
+  for (const collision of measureSelfCollisions(m, holdingHands)) {
     out.push({
       id: collision.id,
       kind: "self-collision",

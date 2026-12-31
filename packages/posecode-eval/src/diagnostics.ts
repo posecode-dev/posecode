@@ -114,6 +114,8 @@ export interface DiagnosticFrame {
   rootOffset: Vec3;
   rootYaw: number;
   propPush: Vec3;
+  /** Hands that hold a leg this frame: contact there is not a collision. */
+  holdingHands?: readonly ("left" | "right")[];
 }
 
 interface MutableFoot extends FootClipDiagnostics {
@@ -300,7 +302,7 @@ export function createClipDiagnosticsCollector(
       }
     }
 
-    for (const residual of measureSelfCollisions(m)) {
+    for (const residual of measureSelfCollisions(m, frame.holdingHands)) {
       const previous = collisions.get(residual.id);
       if (!previous || residual.depth > previous.maxDepthMeters) {
         collisions.set(residual.id, {

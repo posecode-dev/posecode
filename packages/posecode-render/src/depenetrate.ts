@@ -25,7 +25,9 @@
 
 import * as THREE from "three";
 import { eulerRomFor } from "posecode-parser";
+import { clampToLimits, type JointLimits } from "./ik.js";
 import type { Mannequin } from "./mannequin.js";
+import { readTrunkEuler } from "./scapula.js";
 
 const DEG = Math.PI / 180;
 
@@ -107,22 +109,13 @@ export function rotateJoint(
   joint: THREE.Object3D,
   axis: THREE.Vector3,
   angle: number,
-  limits: { x: [number, number]; y: [number, number]; z: [number, number] } | null,
+  limits: JointLimits | null,
 ): void {
   joint.parent?.getWorldQuaternion(TMP_PARENT_Q);
   const localAxis = TMP_AXIS.copy(axis).applyQuaternion(TMP_PARENT_Q.invert());
   TMP_Q.setFromAxisAngle(localAxis, angle);
   joint.quaternion.premultiply(TMP_Q);
-  if (limits) {
-    TMP_EULER.setFromQuaternion(joint.quaternion, "XYZ");
-    const x = THREE.MathUtils.clamp(TMP_EULER.x, limits.x[0], limits.x[1]);
-    const y = THREE.MathUtils.clamp(TMP_EULER.y, limits.y[0], limits.y[1]);
-    const z = THREE.MathUtils.clamp(TMP_EULER.z, limits.z[0], limits.z[1]);
-    if (x !== TMP_EULER.x || y !== TMP_EULER.y || z !== TMP_EULER.z) {
-      TMP_EULER.set(x, y, z, "XYZ");
-      joint.quaternion.setFromEuler(TMP_EULER);
-    }
-  }
+  clampToLimits(joint, limits);
   joint.updateMatrixWorld(true);
 }
 
@@ -130,10 +123,10 @@ export function rotateJoint(
 export function widenedLimits(
   boneId: string,
   joint: THREE.Object3D,
-): { x: [number, number]; y: [number, number]; z: [number, number] } | null {
+): JointLimits | null {
   const rom = eulerRomFor(boneId);
   if (!rom) return null;
-  TMP_EULER.setFromQuaternion(joint.quaternion, "XYZ");
+  readTrunkEuler(joint, TMP_EULER);
   const widen = (min: number, max: number, cur: number): [number, number] => [
     Math.min(min * DEG, cur),
     Math.max(max * DEG, cur),
@@ -245,12 +238,19 @@ export function depenetrate(m: Mannequin): void {
   }
 }
 
+/** Arm samples that lie on the forearm; the ones after them are the hand. */
+const FOREARM_SAMPLES = 3;
+
 /**
  * Re-measure the exact capsule/sample pairs handled by `depenetrate`. This is a
  * residual diagnostic, not a claim of comprehensive physics: a positive depth
  * means the bounded pass left (or a later contact solve reintroduced) overlap.
+ * `holdingHands` names the hands that hold a leg this frame (see `limbHoldOf`).
  */
-export function measureSelfCollisions(m: Mannequin): SelfCollisionResidual[] {
+export function measureSelfCollisions(
+  m: Mannequin,
+  holdingHands: readonly ("left" | "right")[] = [],
+): SelfCollisionResidual[] {
   const R = m.collision;
   m.root.updateMatrixWorld(true);
 
@@ -287,13 +287,15 @@ export function measureSelfCollisions(m: Mannequin): SelfCollisionResidual[] {
   for (const side of ["left", "right"] as const) {
     const current = obstacles();
     let armHit: Hit | null = null;
-    for (const point of samples(`elbow_${side}`, `wrist_${side}`, 0.09)) {
-      armHit = deepestHit(
-        point,
-        R.arm,
-        [...current.torsoHead, ...current.leg.left, ...current.leg.right],
-        armHit,
-      );
+    // A hand that holds a leg lies on it by design: only the forearm of that
+    // arm is measured against the legs.
+    const holding = holdingHands.includes(side);
+    const legs = [...current.leg.left, ...current.leg.right];
+    const armPoints = samples(`elbow_${side}`, `wrist_${side}`, 0.09);
+    for (let i = 0; i < armPoints.length; i++) {
+      const isHand = i >= FOREARM_SAMPLES;
+      const against = holding && isHand ? current.torsoHead : [...current.torsoHead, ...legs];
+      armHit = deepestHit(armPoints[i]!, R.arm, against, armHit);
     }
     residuals.push({
       id: `self-collision:arm_${side}:body`,

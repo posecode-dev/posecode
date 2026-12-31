@@ -18,6 +18,7 @@ import {
   START_POSE_NAMES,
   PROP_TYPES,
   AVATAR_NAMES,
+  RHYTHM_NAMES,
   RIG_NAMES,
   actionsForJoint,
 } from "posecode-parser";
@@ -43,6 +44,9 @@ export const RIGS: string[] = [...RIG_NAMES];
 /** Recognised character appearances (`avatar ...`). */
 export const AVATARS: string[] = [...AVATAR_NAMES];
 
+/** Recognised automatic couplings (`rhythm ...`). */
+export const RHYTHMS: string[] = [...RHYTHM_NAMES];
+
 /** Floor contacts that can be ground-locked. */
 export const EFFECTORS = [...GROUND_LOCK_EFFECTOR_NAMES];
 
@@ -53,7 +57,7 @@ export const GRIP_EFFECTORS = [...GRIP_EFFECTOR_NAMES];
 export const PROPS: string[] = [...PROP_TYPES];
 
 /** Top-level directives (excluding the `posecode` header keyword). */
-export const TOP_KEYWORDS = ["rig", "avatar", "prop", "pose", "clip", "step", "repeat"];
+export const TOP_KEYWORDS = ["rig", "avatar", "rhythm", "prop", "pose", "clip", "step", "repeat"];
 
 /** Keywords valid as step children. */
 export const CHILD_KEYWORDS = ["ground-lock", "reach", "pin", "grip", "turn", "travel", "cue"];
@@ -63,6 +67,8 @@ export const KEYWORD_DOCS: Record<string, string> = {
   posecode: 'Document header: `posecode <kind> "<name>"`.',
   rig: "Selects the skeleton topology (currently `humanoid`).",
   avatar: "Selects the optional character appearance: `avatar1` | `avatar2` | `avatar3`.",
+  rhythm: "Optional automatic coupling: `rhythm scapulohumeral` makes the shoulder blades retract and rise as the arms lift, added to any authored `scapulae` target.",
+  scapulohumeral: "The shoulder blades follow the arms: 16° of retraction and 6° of elevation by 120° of arm elevation (Ludewig et al. 2009).",
   prop: "Adds a scene object: `prop chair | wall | bar | box | dip-bars`. Supplies declared reach, pin, and grip anchors.",
   pose: "Sets the starting pose. Add a trailing `:` and indented joint targets to sparsely override a built-in pose.",
   start: "Used in `pose start = <pose>` or the custom form `pose start = <pose>:` followed by joint overrides.",
@@ -84,5 +90,9 @@ export const KEYWORD_DOCS: Record<string, string> = {
   cue: "A short coaching cue shown while this phase plays.",
   hold: "Reset every rotation channel on this joint to its neutral / rest angle: `<joint>: hold neutral`.",
   pronate: "Rolls the forearm toward palm-down. With upright arms at the sides, about 80° faces the palm inward toward the thigh; final world facing also depends on the arm pose.",
+  protract: "Slides the shoulder blade forward around the ribs, away from the spine. The arm moves with it but keeps its direction.",
+  retract: "Squeezes the shoulder blade back toward the spine. The arm moves with it but keeps its direction.",
+  elevate: "Lifts the shoulder blade toward the ear (a shrug).",
+  depress: "Draws the shoulder blade down, away from the ear.",
   supinate: "Rolls the forearm in the palm-up direction; final world facing also depends on the shoulder and elbow pose.",
 };

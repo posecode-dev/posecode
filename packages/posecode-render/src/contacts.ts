@@ -1,14 +1,14 @@
 /** Semantic contact-orientation helpers shared by viewer and eval. */
 import * as THREE from "three";
-import { eulerRomFor, type PinTarget, type ReachTarget, type GripTarget } from "posecode-parser";
+import { eulerRomFor, type PinTarget, type ReachTarget } from "posecode-parser";
+import { readTrunkEuler, writeTrunkEuler } from "./scapula.js";
+import { FINGERS, type FingerShare } from "./grip-curl.js";
 import type { Mannequin } from "./mannequin.js";
+import { flattenFloorFingers, placeFloorPalm } from "./hands.js";
 import { effectorBoneId } from "./reach.js";
 
 const DOWN = new THREE.Vector3(0, -1, 0);
-const FOREARM_AXIS = new THREE.Vector3(0, 1, 0);
 const DEG = Math.PI / 180;
-/** Strong palm-down cone with 10° margin inside eval's 55° contact limit. */
-const PALM_DOWN_TARGET_DOT = Math.cos(45 * DEG);
 /** Natural outward travel as an arm straightens toward an unconstrained floor. */
 const HAND_FLOOR_OUTSET = 0.04;
 const CONTACT_EULER = new THREE.Euler();
@@ -84,147 +84,6 @@ function alignWristNormal(
   return true;
 }
 
-function quaternionIsInRom(q: THREE.Quaternion, boneId: string): boolean {
-  const rom = eulerRomFor(boneId);
-  if (!rom) return false;
-  const euler = new THREE.Euler().setFromQuaternion(q, "XYZ");
-  // CCD and world/local quaternion round-trips can leave locked axes a few
-  // ten-thousandths of a degree off zero. Treat that as numerical noise, not
-  // an authored ROM violation that disables the whole contact solver.
-  const epsilon = 1e-4;
-  return (
-    euler.x >= rom.x.min * DEG - epsilon && euler.x <= rom.x.max * DEG + epsilon &&
-    euler.y >= rom.y.min * DEG - epsilon && euler.y <= rom.y.max * DEG + epsilon &&
-    euler.z >= rom.z.min * DEG - epsilon && euler.z <= rom.z.max * DEG + epsilon
-  );
-}
-
-/**
- * Find the legal forearm-axis twist that gives the wrist the best attainable
- * palm-down frame. A post-multiplied local-Y twist leaves the elbow→wrist
- * offset ([0,-length,0]) unchanged, so this can re-orient a planted palm
- * without pulling its solved contact point away from the floor target.
- */
-function bestPalmForearmTwist(m: Mannequin, side: HandSide): number | null {
-  const elbowId = `elbow_${side}`;
-  const wristId = `wrist_${side}`;
-  const elbow = m.bones.get(elbowId);
-  const wrist = m.bones.get(wristId);
-  const wristRom = eulerRomFor(wristId);
-  if (!elbow?.parent || wrist?.parent !== elbow || !wristRom) return null;
-
-  m.root.updateMatrixWorld(true);
-  const elbowParentWorld = elbow.parent.getWorldQuaternion(new THREE.Quaternion());
-  const authoredElbow = elbow.quaternion.clone();
-  const authoredWrist = wrist.quaternion.clone();
-  const twist = new THREE.Quaternion();
-  const candidateElbow = new THREE.Quaternion();
-  const elbowWorld = new THREE.Quaternion();
-  const wristWorld = new THREE.Quaternion();
-  const correction = new THREE.Quaternion();
-  const desiredWorld = new THREE.Quaternion();
-  const desiredLocal = new THREE.Quaternion();
-  const clampedWrist = new THREE.Quaternion();
-  const finalWorld = new THREE.Quaternion();
-  const wristEuler = new THREE.Euler();
-  const candidateEuler = new THREE.Euler();
-  const currentNormal = new THREE.Vector3();
-  const finalNormal = new THREE.Vector3();
-  const authoredEuler = new THREE.Euler().setFromQuaternion(authoredElbow, "XYZ");
-  const desiredSupinationY = (side === "left" ? 1 : -1) * Math.abs(authoredEuler.y);
-
-  const score = (radians: number): number | null => {
-    twist.setFromAxisAngle(FOREARM_AXIS, radians);
-    candidateElbow.copy(authoredElbow).multiply(twist);
-    if (!quaternionIsInRom(candidateElbow, elbowId)) return null;
-
-    elbowWorld.copy(elbowParentWorld).multiply(candidateElbow);
-    wristWorld.copy(elbowWorld).multiply(authoredWrist);
-    currentNormal.set(...PALM_LOCAL_NORMAL).applyQuaternion(wristWorld).normalize();
-    correction.setFromUnitVectors(currentNormal, DOWN);
-    desiredWorld.copy(correction).multiply(wristWorld);
-    desiredLocal.copy(elbowWorld).invert().multiply(desiredWorld);
-
-    // Simulate the exact wrist correction and hard ROM clamp used below. The
-    // search therefore prefers a forearm twist the real wrist can finish.
-    wristEuler.setFromQuaternion(desiredLocal, "XYZ");
-    wristEuler.set(
-      THREE.MathUtils.clamp(wristEuler.x, wristRom.x.min * DEG, wristRom.x.max * DEG),
-      THREE.MathUtils.clamp(wristEuler.y, wristRom.y.min * DEG, wristRom.y.max * DEG),
-      THREE.MathUtils.clamp(wristEuler.z, wristRom.z.min * DEG, wristRom.z.max * DEG),
-      "XYZ",
-    );
-    clampedWrist.setFromEuler(wristEuler);
-    finalWorld.copy(elbowWorld).multiply(clampedWrist);
-    finalNormal.set(...PALM_LOCAL_NORMAL).applyQuaternion(finalWorld).normalize();
-    return finalNormal.dot(DOWN);
-  };
-
-  let bestRadians = 0;
-  let bestScore = score(0) ?? -Infinity;
-  // Most palms need only the cheap wrist correction. In particular this keeps
-  // plank/mountain-climber geometry unchanged and avoids a search per frame.
-  if (bestScore >= PALM_DOWN_TARGET_DOT) return 0;
-  let targetRadians: number | null = null;
-  let targetYDistance = Infinity;
-  const consider = (radians: number): void => {
-    const candidateScore = score(radians);
-    if (candidateScore === null) return;
-    const scoreGain = candidateScore - bestScore;
-    if (scoreGain > 1e-9 || (Math.abs(scoreGain) <= 1e-9 && Math.abs(radians) < Math.abs(bestRadians))) {
-      bestScore = candidateScore;
-      bestRadians = radians;
-    }
-    // A declared palm-floor contact overrides incompatible pronation with the
-    // corresponding anatomical supination frame. Prefer that semantic mirror
-    // over a mathematical maximum at the extreme edge of the ROM box.
-    candidateEuler.setFromQuaternion(candidateElbow, "XYZ");
-    const isSupinationHalf = side === "left" ? candidateEuler.y >= -1e-6 : candidateEuler.y <= 1e-6;
-    const yDistance = Math.abs(candidateEuler.y - desiredSupinationY);
-    if (candidateScore >= PALM_DOWN_TARGET_DOT && isSupinationHalf && yDistance < targetYDistance) {
-      targetYDistance = yDistance;
-      targetRadians = radians;
-    }
-  };
-
-  // Coarse global search handles authored full pronation (±80°), whose
-  // palm-down solution can lie roughly 160° away at the opposite ROM edge.
-  const coarseStep = 5 * DEG;
-  for (let radians = -Math.PI; radians <= Math.PI + 1e-8; radians += coarseStep) {
-    consider(Math.min(Math.PI, radians));
-  }
-  // Refine locally so the semantic supination mirror is not quantized to the
-  // coarse search step.
-  const coarseBest = targetRadians ?? bestRadians;
-  const fineStep = 0.25 * DEG;
-  for (let radians = coarseBest - coarseStep; radians <= coarseBest + coarseStep + 1e-8; radians += fineStep) {
-    consider(THREE.MathUtils.clamp(radians, -Math.PI, Math.PI));
-  }
-  return Number.isFinite(bestScore) ? targetRadians ?? bestRadians : null;
-}
-
-function alignPalmNormal(m: Mannequin, side: HandSide, weight: number): boolean {
-  const elbowId = `elbow_${side}`;
-  const elbow = m.bones.get(elbowId);
-  const bestTwist = bestPalmForearmTwist(m, side);
-  if (!elbow || bestTwist === null) {
-    return alignWristNormal(m, side, PALM_LOCAL_NORMAL, weight);
-  }
-
-  const safeWeight = THREE.MathUtils.clamp(weight, 0, 1);
-  const weightedTwist = new THREE.Quaternion().setFromAxisAngle(
-    FOREARM_AXIS,
-    bestTwist * safeWeight,
-  );
-  const candidate = elbow.quaternion.clone().multiply(weightedTwist);
-  // Both endpoints of the interpolation are legal in normal operation. Keep a
-  // defensive fallback for unusual imported rigs/Euler singularities without
-  // ever clamping the elbow in a way that could move the wrist endpoint.
-  if (quaternionIsInRom(candidate, elbowId)) elbow.quaternion.copy(candidate);
-  m.root.updateMatrixWorld(true);
-  return alignWristNormal(m, side, PALM_LOCAL_NORMAL, weight);
-}
-
 function collectFloorHandContacts(
   reaches: readonly (ReachTarget & { weight?: number })[],
   pins: readonly PinTarget[],
@@ -258,25 +117,77 @@ function collectFloorHandContacts(
   return contacts;
 }
 
+/** Half the thickness of a finger at the knuckle (metres). */
+const FINGER_HALF_THICKNESS = 0.01;
+
+function forearmSupportSides(groundLock: readonly string[]): HandSide[] {
+  const sides: HandSide[] = ["left", "right"];
+  return sides.filter((side) =>
+    groundLock.some((name) =>
+      name === "forearms" || name === `forearm_${side}` || name === `elbow_${side}`));
+}
+
+/** Room under the wrist of a resting forearm for the relaxed, drooping fingers (metres). */
+const FOREARM_FINGER_ROOM = 0.015;
+
+/**
+ * A forearm that carries the body lies along the floor from elbow to hand.
+ * Authored elbow flexion is in whole degrees against a tilted trunk, which
+ * leaves the hand hovering; bend the elbow the little it takes to set the edge
+ * of the hand down beside the elbow.
+ */
+function layForearm(m: Mannequin, side: HandSide): boolean {
+  const elbowId = `elbow_${side}`;
+  const elbow = m.bones.get(elbowId);
+  const wrist = m.bones.get(`wrist_${side}`);
+  if (!elbow?.parent || !wrist) return false;
+  m.root.updateMatrixWorld(true);
+  const from = elbow.getWorldPosition(new THREE.Vector3());
+  const to = wrist.getWorldPosition(new THREE.Vector3());
+  // The hand rests on its little-finger edge, half a palm's width below the
+  // wrist; the elbow rests on the arm's own radius. The wrist rides higher by
+  // the difference. Read off the rig's proportions, so it does not depend on
+  // the pose and a second pass changes nothing.
+  const knuckle = (finger: string): number => m.bones.get(`${finger}_${side}`)?.position.x ?? 0;
+  const halfPalm = Math.abs(knuckle("index") - knuckle("pinky")) / 2 + FINGER_HALF_THICKNESS;
+  const rise = Math.max(0, halfPalm - m.collision.arm) + FOREARM_FINGER_ROOM;
+  const along = to.sub(from);
+  const length = along.length();
+  const flat = Math.hypot(along.x, along.z);
+  if (length < 1e-6 || flat < 1e-6 || Math.abs(rise) >= length) return false;
+  const run = Math.sqrt(length * length - rise * rise) / flat;
+  const level = new THREE.Vector3(along.x * run, rise, along.z * run);
+  const turn = new THREE.Quaternion().setFromUnitVectors(along.normalize(), level.normalize());
+  const world = turn.multiply(elbow.getWorldQuaternion(new THREE.Quaternion()));
+  elbow.quaternion.copy(elbow.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+  strictClampToRom(elbow, elbowId);
+  return true;
+}
+
 /**
  * Orient floor contacts by their real geometry: a palm presents its flattened
  * +Z face, while a fist presents the wrist→knuckle (-Y) direction. The two are
- * intentionally distinct. Palm contacts may also redistribute orientation
- * into a legal forearm-axis twist; fists remain wrist-only so knuckle and grip
- * semantics are unaffected. Every wrist correction is strict-ROM-clamped.
+ * intentionally distinct. Palm contacts may also roll the forearm and swing the
+ * elbow (see hands.ts); fists remain wrist-only so knuckle semantics are
+ * unaffected. Every wrist correction is strict-ROM-clamped.
  */
 export function alignFloorContacts(
   m: Mannequin,
   reaches: readonly (ReachTarget & { weight?: number })[],
   pins: readonly PinTarget[],
   groundLock: readonly string[] = [],
+  authoredFingers: ReadonlySet<string> = new Set(),
 ): void {
   const contacts = collectFloorHandContacts(reaches, pins, groundLock);
   let changed = false;
+  for (const side of forearmSupportSides(groundLock)) changed = layForearm(m, side) || changed;
   for (const [side, contact] of contacts) {
-    changed = contact.kind === "palm"
-      ? alignPalmNormal(m, side, contact.weight) || changed
-      : alignWristNormal(m, side, FIST_LOCAL_NORMAL, contact.weight) || changed;
+    if (contact.kind === "palm") {
+      changed = placeFloorPalm(m, side, contact.weight) || changed;
+      flattenFloorFingers(m, side, contact.weight, authoredFingers);
+    } else {
+      changed = alignWristNormal(m, side, FIST_LOCAL_NORMAL, contact.weight) || changed;
+    }
   }
   if (changed) m.root.updateMatrixWorld(true);
 }
@@ -537,17 +448,25 @@ export function levelPlantedFeet(m: Mannequin, activeGroundLock: readonly string
   if (changed) m.root.updateMatrixWorld(true);
 }
 
-/** Finger curl (radians about the knuckle X axis) that wraps a gripping hand. */
-export const FINGER_CURL = -1.35;
-/** Thumb opposition curl (radians) toward the fingers. */
-export const THUMB_CURL = -0.9;
-/** Sideways thumb opposition kept inside the thumb's adduction ROM. */
-export const THUMB_OPPOSE = 0.5;
+/**
+ * Whether ground-lock must be solved again after the hands and limbs settle: a
+ * floor reach may have moved a limb, and a palm laid flat on a re-tilted body
+ * has a different contact height than the one the body was balanced on.
+ */
+export function needsSupportRefinement(info: {
+  groundLock: readonly string[];
+  reaches: readonly unknown[];
+}): boolean {
+  return info.groundLock.length > 0 &&
+    (info.reaches.length > 0 || info.groundLock.some((effector) => effector.startsWith("hand")));
+}
+
+export { FINGER_CURL, THUMB_CURL, THUMB_OPPOSE, wrapGrip } from "./grip-curl.js";
+
 /** Closed-fist finger curl, still inside the 100deg finger-flexion limit. */
 export const FIST_CURL = -1.5;
 export const FIST_THUMB_CURL = -1.15;
 export const FIST_THUMB_OPPOSE = 0.45;
-const FINGERS = ["index", "middle", "ring", "pinky"] as const;
 
 /** True for the parallel-rail anchors belonging to the dip-bars prop. */
 export function isDipBarGrip(anchor: string): boolean {
@@ -641,39 +560,21 @@ export function formFists(
 }
 
 /**
- * Curl the fingers of each gripping hand around the bar. Grips are per-side
- * after resolution (`hand_left` / `hand_right`), so the side comes straight off
- * the effector. The four fingers flex at the knuckle and the thumb opposes,
- * turning the open reach pose into a closed grip on the bar.
- */
-export function wrapGrip(m: Mannequin, grips: readonly GripTarget[]): void {
-  let changed = false;
-  for (const g of grips) {
-    const side = /_(left|right)$/.exec(g.effector)?.[1];
-    if (!side) continue;
-    for (const f of FINGERS) {
-      const bone = m.bones.get(`${f}_${side}`);
-      if (bone) {
-        bone.rotation.set(FINGER_CURL, 0, 0);
-        changed = true;
-      }
-    }
-    const thumb = m.bones.get(`thumb_${side}`);
-    if (thumb) {
-      // Thumb wraps from the opposite side: curl plus a sideways opposition.
-      thumb.rotation.set(THUMB_CURL, 0, side === "left" ? -THUMB_OPPOSE : THUMB_OPPOSE);
-      changed = true;
-    }
-  }
-  if (changed) m.root.updateMatrixWorld(true);
-}
-
-/**
  * Relaxed resting finger curl (radians) for an idle hand in the air. A truly
  * relaxed hand is not flat: the fingers settle into a soft inward hook (~18°),
  * which reads as a natural cupped hand instead of a stiff splayed palm.
  */
 export const REST_CURL = -0.32;
+/**
+ * Resting cascade: each finger rests a little more bent than its neighbour,
+ * from index to little finger. Equal curls read as a mechanical claw.
+ */
+const REST_CASCADE: FingerShare = {
+  index: 0.6,
+  middle: 0.95,
+  ring: 1.25,
+  pinky: 1.45,
+};
 /** Gentle thumb opposition for a relaxed hand, within adduction ROM. */
 export const REST_THUMB_OPPOSE = 0.26;
 /** Finger bones are intentionally single-DOF; their authored rest offsets
@@ -711,7 +612,6 @@ export function relaxHands(
   for (const side of ["left", "right"] as const) {
     if (gripSides.has(side)) continue;
     const planted = floorSides.has(side);
-    const curl = planted ? FLOOR_CURL : REST_CURL;
     // Adduction sign: fingers on each hand draw toward the middle, i.e. toward
     // the thumb side, which is +Z on the left hand and -Z on the right.
     const adduct = planted ? 0 : side === "left" ? REST_ADDUCT : -REST_ADDUCT;
@@ -720,7 +620,7 @@ export function relaxHands(
       if (authoredFingers.has(id)) continue;
       const bone = m.bones.get(id);
       if (bone) {
-        bone.rotation.set(curl, 0, adduct);
+        bone.rotation.set(planted ? FLOOR_CURL : REST_CURL * REST_CASCADE[f], 0, adduct);
         changed = true;
       }
     }
@@ -766,12 +666,12 @@ export function swingArms(
     if (!shoulder || !contraHip) continue;
     HIP_EULER.setFromQuaternion(contraHip.quaternion, "XYZ");
     if (Math.abs(HIP_EULER.x) < 1e-3) continue; // legs still → no swing
-    SWING_EULER.setFromQuaternion(shoulder.quaternion, "XYZ");
+    readTrunkEuler(shoulder, SWING_EULER);
     // This pass runs every render frame. Assign the procedural channel instead
     // of adding to last frame's result, otherwise an unauthored shoulder keeps
     // accumulating rotation (most visibly the left arm in a forward lunge).
     SWING_EULER.x = HIP_EULER.x * SWING_GAIN;
-    shoulder.quaternion.setFromEuler(SWING_EULER);
+    writeTrunkEuler(shoulder, SWING_EULER);
     changed = true;
   }
   if (changed) m.root.updateMatrixWorld(true);
@@ -785,8 +685,9 @@ const LOOK_FWD = new THREE.Vector3(0, 0, 1);
  * Turn the head toward a world focus point (look-at): aims the face (+Z) at the
  * target, clamped to MAX_LOOK so the head tracks the action (up at the bar in a
  * pull-up, down at the hands in a floor fold) without spinning unnaturally.
+ * `weight` is the share of the turn taken, for a focus that is fading in or out.
  */
-export function aimHead(m: Mannequin, focus: THREE.Vector3): void {
+export function aimHead(m: Mannequin, focus: THREE.Vector3, weight = 1): void {
   const head = m.bones.get("head");
   if (!head?.parent) return;
   const headPos = head.getWorldPosition(new THREE.Vector3());
@@ -803,6 +704,6 @@ export function aimHead(m: Mannequin, focus: THREE.Vector3): void {
       : full;
   const desiredWorld = correction.multiply(world);
   const parentWorld = head.parent.getWorldQuaternion(new THREE.Quaternion());
-  head.quaternion.copy(parentWorld.invert().multiply(desiredWorld));
+  head.quaternion.slerp(parentWorld.invert().multiply(desiredWorld), THREE.MathUtils.clamp(weight, 0, 1));
   m.root.updateMatrixWorld(true);
 }
