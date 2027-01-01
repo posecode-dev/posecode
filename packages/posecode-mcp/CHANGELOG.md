@@ -1,5 +1,14 @@
 # posecode-mcp
 
+## 0.9.1
+
+### Patch Changes
+
+- 989c0a9: Update runtime dependencies: `three` 0.188 (render), `zod` 4.6.7 (parser and MCP), and the MCP SDK 1.32.3.
+- Updated dependencies [989c0a9]
+  - posecode-parser@0.9.1
+  - posecode-share@0.9.1
+
 ## 0.9.0
 
 ### Minor Changes
