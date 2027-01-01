@@ -29,6 +29,7 @@ posecode exercise "Prone Y raise"
     shoulders: abduct 35
     forearms: pronate 80
     scapulae: elevate 10
+    scapulae: retract 0
     chest: extend 0
     neck: extend 5
     ankles: plantarflex 50
