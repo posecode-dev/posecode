@@ -1,5 +1,15 @@
 # posecode-render
 
+## 0.9.0
+
+### Minor Changes
+
+- 501e391: Improve hand placement. A gripping hand now closes around the bar instead of putting the wrist on it, and a character bends each finger joint until it touches the bar, with the thumb around the other side. `pronate` gives an overhand grip on an overhead bar, and `supinate` gives an underhand one. Dip palms press down on the rails. Floor palms lie flat with the fingers ahead, and arms no longer flip between frames. Characters keep untwisted forearms and wrists, and idle fingers rest in a natural curl. The dip rails are 8 cm further apart. A pose no longer depends on the frames played before it. New exports: `solveGrips` and `gripContactPoint`.
+
+  Hands now take hold over time. A figure rises to a bar and comes off it across the phase instead of jumping, and the fingers close after the palm arrives. A hand that reaches for its own ankle, knee, wrist or elbow holds that limb: the palm lies on the skin and the fingers go round. A closed hand makes a real fist on characters, with the fingertips in the palm and the thumb across the fingers. Forearms in a forearm plank rest flat on the floor. A hand that holds a leg no longer counts as a self-collision. `character.sync` now takes the hands' holds as its second argument (use `handHolds`). New exports: `handHolds`, `legHoldingHands`, `reachContactPoint`, `reachLandmarkPoint`, and the types `HandHold` and `HeldGrip`. `measureSelfCollisions` and `measureConstraintDiagnostics` accept the hands that hold a leg.
+
+- 501e391: Add shoulder-blade movement. `scapulae`, `scapula_left`, and `scapula_right` accept `protract`, `retract`, `elevate`, and `depress`, with their own range-of-motion limits. A blade carries the shoulder joint without swinging the arm. The optional header line `rhythm scapulohumeral` makes the blades follow the arms as they rise. Existing documents render the same shoulders, BVH, glTF, and UniMate exports include the two new bones, and custom characters without Mixamo clavicle bones still load.
+
 ## 0.8.0
 
 ## 0.7.0
