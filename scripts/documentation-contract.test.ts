@@ -6,6 +6,7 @@ import {
   MODES,
   MOVEMENT_KINDS,
   PROP_TYPES,
+  RHYTHM_NAMES,
   RIG_NAMES,
   START_POSE_NAMES,
   parse,
@@ -22,6 +23,7 @@ const closedVocabulary = [
   ...RIG_NAMES,
   ...START_POSE_NAMES,
   ...PROP_TYPES,
+  ...RHYTHM_NAMES,
   ...MODES,
   ...ACTION_NAMES,
 ];

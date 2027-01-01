@@ -1,6 +1,6 @@
 {
   "name": "posecode-embed",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Embed a live 3D Posecode movement anywhere with one <script> tag — the <posecode-player> web component.",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -53,12 +53,12 @@
     "vitepress"
   ],
   "dependencies": {
-    "posecode-parser": "0.8.0",
-    "posecode-render": "0.8.0",
-    "posecode-share": "0.8.0"
+    "posecode-parser": "0.9.0",
+    "posecode-render": "0.9.0",
+    "posecode-share": "0.9.0"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2"
   },
   "publishConfig": {

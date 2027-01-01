@@ -7,6 +7,8 @@
  * convention documented in `joints.ts` and `spec/SPEC.md`.
  */
 
+import type { RhythmName } from "./protocol.js";
+
 /** Version of the parsed Posecode language/IR contract. */
 export const POSECODE_VERSION = "0.4";
 
@@ -106,6 +108,11 @@ export interface PosecodeIR {
   /** Optional character appearance, independent of the skeleton topology. */
   avatar?: string;
   startPose?: string;
+  /**
+   * Opt-in automatic coupling. `scapulohumeral`: the shoulder blades follow the
+   * arms as they rise, added to any authored `scapula_*` target.
+   */
+  rhythm?: RhythmName;
   /** Sparse, ROM-clamped joint channels layered over the built-in start pose. */
   startPoseOverrides?: JointTarget[];
   /** Scene props declared with `prop <type>`, e.g. ["chair", "bar"]. */

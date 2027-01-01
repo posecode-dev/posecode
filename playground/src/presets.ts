@@ -94,6 +94,16 @@ import pullUp from "../../spec/examples/pull-up.posecode?raw";
 import stepUp from "../../spec/examples/step-up.posecode?raw";
 import tricepsDips from "../../spec/examples/triceps-dips.posecode?raw";
 
+// Shoulder-blade movements, plus the underhand bar grip.
+import shoulderShrug from "../../spec/examples/shoulder-shrug.posecode?raw";
+import scapularPushUp from "../../spec/examples/scapular-push-up.posecode?raw";
+import scapularPullUp from "../../spec/examples/scapular-pull-up.posecode?raw";
+import chinUp from "../../spec/examples/chin-up.posecode?raw";
+import proneARaise from "../../spec/examples/prone-a-raise.posecode?raw";
+import proneTRaise from "../../spec/examples/prone-t-raise.posecode?raw";
+import proneYRaise from "../../spec/examples/prone-y-raise.posecode?raw";
+import scapulohumeralRhythm from "../../spec/examples/scapulohumeral-rhythm.posecode?raw";
+
 // Spatial choreography (turn & travel): the figure turns and moves across the floor.
 import pirouette from "../../spec/examples/pirouette.posecode?raw";
 import boxStep from "../../spec/examples/box-step.posecode?raw";
@@ -164,6 +174,7 @@ export const PRESETS: Preset[] = [
   { id: "knee-flexion", label: "Knee flexion (ROM)", domain: "Education", bodyPart: "Upper legs", target: "Hamstrings", equipment: "Body weight", difficulty: "Beginner", status: "experimental", source: kneeFlexion },
   { id: "spine-rotation", label: "Spine rotation (ROM)", domain: "Education", bodyPart: "Core", target: "Obliques", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: spineRotation },
   { id: "elbow-forearm", label: "Elbow flexion & forearm rotation", domain: "Education", bodyPart: "Upper arms", target: "Biceps", equipment: "Body weight", difficulty: "Beginner", status: "experimental", source: elbowForearm },
+  { id: "scapulohumeral-rhythm", label: "Scapulohumeral rhythm", domain: "Education", bodyPart: "Shoulders", target: "Shoulder blades", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: scapulohumeralRhythm },
 
   // --- Physiotherapy / rehab ---
   { id: "heel-raises", label: "Heel raises", domain: "Physiotherapy", bodyPart: "Lower legs", target: "Calves", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: heelRaises },
@@ -210,6 +221,10 @@ export const PRESETS: Preset[] = [
   // --- Lying & seated poses ---
   { id: "glute-bridge", label: "Glute bridge", domain: "Physiotherapy", bodyPart: "Upper legs", target: "Glutes", equipment: "Body weight", difficulty: "Beginner", status: "experimental", source: gluteBridge },
   { id: "dead-bug", label: "Dead bug", domain: "Physiotherapy", bodyPart: "Core", target: "Abdominals", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: deadBug },
+  { id: "scapular-push-up", label: "Scapular push-up", domain: "Physiotherapy", bodyPart: "Upper back", target: "Serratus anterior", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: scapularPushUp },
+  { id: "prone-a-raise", label: "Prone A raise", domain: "Physiotherapy", bodyPart: "Upper back", target: "Lower trapezius", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: proneARaise },
+  { id: "prone-t-raise", label: "Prone T raise", domain: "Physiotherapy", bodyPart: "Upper back", target: "Middle trapezius", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: proneTRaise },
+  { id: "prone-y-raise", label: "Prone Y raise", domain: "Physiotherapy", bodyPart: "Upper back", target: "Lower trapezius", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: proneYRaise },
   { id: "cobra", label: "Cobra", domain: "Yoga", bodyPart: "Back", target: "Spinal erectors", equipment: "Body weight", difficulty: "Beginner", status: "experimental", source: cobra },
   { id: "seated-forward-fold", label: "Seated forward fold", domain: "Yoga", bodyPart: "Back", target: "Hamstrings", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: seatedForwardFold },
 
@@ -219,6 +234,9 @@ export const PRESETS: Preset[] = [
   { id: "wall-sit", label: "Wall sit (wall)", domain: "Fitness", bodyPart: "Upper legs", target: "Quadriceps", equipment: "Wall", difficulty: "Beginner", status: "ready", source: wallSit },
   { id: "dead-hang", label: "Dead hang (bar)", domain: "Fitness", bodyPart: "Back", target: "Lats", equipment: "Bar", difficulty: "Beginner", status: "experimental", source: deadHang },
   { id: "hanging-knee-raise", label: "Hanging knee raise (bar)", domain: "Fitness", bodyPart: "Core", target: "Abdominals", equipment: "Bar", difficulty: "Intermediate", status: "experimental", source: hangingKneeRaise },
+  { id: "shoulder-shrug", label: "Shoulder shrug", domain: "Fitness", bodyPart: "Shoulders", target: "Trapezius", equipment: "Body weight", difficulty: "Beginner", status: "ready", source: shoulderShrug },
+  { id: "scapular-pull-up", label: "Scapular pull-up", domain: "Fitness", bodyPart: "Upper back", target: "Lower trapezius", equipment: "Bar", difficulty: "Intermediate", status: "ready", source: scapularPullUp },
+  { id: "chin-up", label: "Chin-up", domain: "Fitness", bodyPart: "Back", target: "Lats, biceps", equipment: "Bar", difficulty: "Advanced", status: "ready", source: chinUp },
 
   // --- Hand / finger rig ---
   { id: "make-a-fist", label: "Make a fist", domain: "Hand therapy", bodyPart: "Hands", target: "Forearms", equipment: "Body weight", difficulty: "Beginner", status: "experimental", source: makeAFist },

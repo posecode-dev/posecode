@@ -10,7 +10,6 @@ posecode stretch "Touch your toes"
     spine: flex 40
     neck: flex 15
     shoulders: flex 80
-    fingers: flex 80
     reach: hand_left ankle_left
     reach: hand_right ankle_right
     ground-lock: feet
@@ -24,7 +23,6 @@ posecode stretch "Touch your toes"
     spine: flex 0
     neck: flex 0
     shoulders: flex 0
-    fingers: flex 0
     ground-lock: feet
     cue "Stack the spine back up to standing tall"
 

@@ -1,0 +1,49 @@
+posecode exercise "Chin-up"
+  rig humanoid
+  prop bar
+  pose start = standing
+
+  step "Reach" 0.8s settle:
+    shoulders: flex 175
+    elbows: flex 5
+    elbows: supinate 0
+    ground-lock: feet
+    cue "Reach up and grip the bar with the palms facing you"
+
+  step "Hang" 0.7s flow:
+    shoulders: flex 175
+    elbows: flex 5
+    elbows: supinate 0
+    grip: hands bar
+    cue "Hang from the bar, arms long, shoulders active"
+
+  step "Pull up" 1.2s settle:
+    shoulders: flex 20
+    shoulders: abduct 15
+    elbows: flex 145
+    elbows: supinate 0
+    spine: extend 8
+    chest: extend 5
+    neck: extend 15
+    grip: hands bar
+    cue "Pull the chest toward the bar, driving the elbows down"
+
+  step "Lower" 1.4s settle:
+    shoulders: flex 175
+    shoulders: abduct 0
+    elbows: flex 5
+    elbows: supinate 0
+    spine: extend 0
+    chest: extend 0
+    neck: extend 0
+    grip: hands bar
+    cue "Lower under control back to a full hang"
+
+  step "Release" 0.8s settle:
+    shoulders: flex 0
+    elbows: flex 0
+    elbows: supinate 0
+    ground-lock: feet
+    cue "Drop off the bar and rest"
+
+  repeat 6

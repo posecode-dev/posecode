@@ -1,8 +1,11 @@
 /** Reach-effector resolution and ROM-constrained IK shared by the viewer/tests. */
 import * as THREE from "three";
 import { eulerRomFor } from "posecode-parser";
+import { moveWrist, type HandSide } from "./arm-solver.js";
+import { holdLimb, limbContactPoint, limbHoldOf } from "./hands.js";
 import type { Mannequin } from "./mannequin.js";
 import { solveCCD, type JointLimits } from "./ik.js";
+import { readTrunkEuler } from "./scapula.js";
 
 const DEG = Math.PI / 180;
 const REACH_EULER = new THREE.Euler();
@@ -52,6 +55,8 @@ export function effectorBoneId(effector: string): string {
  * Knee contact rotates the hip only: the knee itself is the endpoint, not a
  * joint that may rotate itself toward its own target. Fists share the arm
  * chain with palms while retaining distinct contact geometry in contacts.ts.
+ * The arm chain starts at the shoulder: a reach never moves the shoulder
+ * blades, which only follow authored `scapula_*` targets.
  */
 export function reachChain(
   m: Mannequin,
@@ -86,7 +91,7 @@ export function widenedJointLimits(
 ): JointLimits | null {
   const rom = eulerRomFor(boneId);
   if (!rom) return null;
-  REACH_EULER.setFromQuaternion(node.quaternion, "XYZ");
+  readTrunkEuler(node, REACH_EULER);
   return {
     x: widen(rom.x.min * DEG, rom.x.max * DEG, REACH_EULER.x),
     y: widen(rom.y.min * DEG, rom.y.max * DEG, REACH_EULER.y),
@@ -134,8 +139,30 @@ export function solveReachToPoint(
     };
   }
 
+  const limb = limbHoldOf(m, { effector: effectorName, target: targetName, weight: safeWeight });
+  if (limb) {
+    // The target is a limb of the figure's own: hold it instead of burying the
+    // wrist in it. What must meet the limb is the palm.
+    const distance = holdLimb(m, limb);
+    return {
+      effector: effectorName,
+      target: targetName,
+      weight: safeWeight,
+      distance,
+      reached: distance !== null && distance <= REACH_TOLERANCE,
+    };
+  }
+
   const before = joints.map((joint) => joint.quaternion.clone());
-  solveCCD({ joints, limits, effector, target }, 12);
+  const palm = targetName === "floor" ? /^hand_(left|right)$/.exec(effectorName) : null;
+  if (palm) {
+    // CCD may leave a different forearm roll on neighbouring frames. A palm laid
+    // on the floor shows that as a flip, so use the solver that stays near its
+    // starting pose; contacts.ts turns the hand afterwards.
+    moveWrist(m, palm[1] as HandSide, target);
+  } else {
+    solveCCD({ joints, limits, effector, target }, 12);
+  }
   for (let i = 0; i < joints.length; i++) {
     const solved = joints[i]!.quaternion.clone();
     joints[i]!.quaternion.slerpQuaternions(before[i]!, solved, safeWeight);
@@ -151,6 +178,34 @@ export function solveReachToPoint(
     distance,
     reached: distance <= REACH_TOLERANCE,
   };
+}
+
+/**
+ * World point of a reaching effector that has to meet its target: the palm for
+ * a hand that holds a limb, the effector's own joint otherwise.
+ */
+export function reachContactPoint(
+  m: Mannequin,
+  effectorName: string,
+  targetName: string,
+): THREE.Vector3 | null {
+  const limb = limbHoldOf(m, { effector: effectorName, target: targetName });
+  if (limb) return limbContactPoint(m, limb);
+  return m.bones.get(effectorBoneId(effectorName))?.getWorldPosition(new THREE.Vector3()) ?? null;
+}
+
+/**
+ * World point a reach to the figure's own joint `targetName` aims for: where
+ * the hand holds the limb (see `limbHoldOf`), or the joint itself.
+ */
+export function reachLandmarkPoint(
+  m: Mannequin,
+  effectorName: string,
+  targetName: string,
+): THREE.Vector3 | null {
+  const limb = limbHoldOf(m, { effector: effectorName, target: targetName });
+  if (limb) return limb.target;
+  return m.bones.get(targetName)?.getWorldPosition(new THREE.Vector3()) ?? null;
 }
 
 /** Construct an explicit diagnostic for a target name that did not resolve. */

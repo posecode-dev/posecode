@@ -42,7 +42,11 @@ export interface ResolveResult {
 
 const ZERO: EulerDeg = { x: 0, y: 0, z: 0 };
 const AXES: Axis[] = ["x", "y", "z"];
-const BODY_TARGETS = new Set<string>(BONES);
+/**
+ * Bones a `reach` may target. A `scapula_*` origin is the pivot by the
+ * breastbone, not the blade an author would mean, so it is not a landmark.
+ */
+const BODY_TARGETS = new Set<string>(BONES.filter((bone) => boneType(bone) !== "scapula"));
 
 interface AuthoredEuler {
   euler: EulerDeg;
@@ -96,6 +100,7 @@ export function resolve(ast: AstDoc): ResolveResult {
     name: ast.name,
     rig: ast.rig,
     ...(ast.avatar ? { avatar: ast.avatar } : {}),
+    ...(ast.rhythm ? { rhythm: ast.rhythm } : {}),
     ...(ast.startPose ? { startPose: ast.startPose } : {}),
     ...(startOverridePhase.targets.length > 0
       ? { startPoseOverrides: startOverridePhase.targets }

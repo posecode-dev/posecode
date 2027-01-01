@@ -1,0 +1,46 @@
+posecode exercise "Scapular pull-up"
+  rig humanoid
+  prop bar
+  pose start = standing
+
+  step "Reach" 0.8s settle:
+    shoulders: flex 170
+    elbows: flex 5
+    elbows: pronate 80
+    scapulae: elevate 25
+    ground-lock: feet
+    cue "Reach up and grip the bar"
+
+  step "Long hang" 1s flow:
+    shoulders: flex 175
+    elbows: flex 5
+    elbows: pronate 80
+    scapulae: elevate 25
+    grip: hands bar
+    cue "Hang long and let the shoulders rise toward the ears"
+
+  step "Set the shoulders" 1s settle:
+    shoulders: flex 175
+    elbows: flex 5
+    elbows: pronate 80
+    scapulae: depress 8
+    grip: hands bar
+    cue "Pull the shoulder blades down with straight elbows; the body rises a little"
+
+  step "Release the shoulders" 1.2s settle:
+    shoulders: flex 175
+    elbows: flex 5
+    elbows: pronate 80
+    scapulae: elevate 25
+    grip: hands bar
+    cue "Return to the long hang with control"
+
+  step "Down" 0.9s settle:
+    shoulders: flex 0
+    elbows: flex 0
+    elbows: pronate 80
+    scapulae: hold neutral
+    ground-lock: feet
+    cue "Step down off the bar and rest"
+
+  repeat 6

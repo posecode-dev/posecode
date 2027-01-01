@@ -43,6 +43,7 @@ const KIND_MAP: Record<CompletionKind, CompletionItemKind> = {
   kind: CompletionItemKind.TypeParameter,
   pose: CompletionItemKind.Constant,
   avatar: CompletionItemKind.Constant,
+  rhythm: CompletionItemKind.Constant,
   rig: CompletionItemKind.Constant,
   easing: CompletionItemKind.Constant,
   joint: CompletionItemKind.Variable,

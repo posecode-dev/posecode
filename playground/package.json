@@ -20,13 +20,13 @@
     "@lezer/highlight": "^1.2.5",
     "@vercel/analytics": "^2.0.1",
     "posecode-language": "0.2.2",
-    "posecode-parser": "0.8.0",
-    "posecode-render": "0.8.0",
-    "posecode-share": "0.8.0",
+    "posecode-parser": "0.9.0",
+    "posecode-render": "0.9.0",
+    "posecode-share": "0.9.0",
     "three": "^0.188.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
-    "vite": "^8.2.2"
+    "vite": "^8.4.6"
   }
 }

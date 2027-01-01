@@ -1,5 +1,15 @@
 # posecode-embed
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [501e391]
+- Updated dependencies [501e391]
+  - posecode-render@0.9.0
+  - posecode-parser@0.9.0
+  - posecode-share@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

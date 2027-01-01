@@ -1,6 +1,6 @@
 {
   "name": "posecode-mcp",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Model Context Protocol server for Posecode: let any LLM agent validate, ROM-check, and get a render link for a .posecode movement, natively.",
   "mcpName": "io.github.posecode-dev/posecode-mcp",
   "license": "AGPL-3.0-only",
@@ -52,12 +52,12 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "posecode-parser": "0.8.0",
-    "posecode-share": "0.8.0",
+    "posecode-parser": "0.9.0",
+    "posecode-share": "0.9.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "tsx": "^4.19.2"
   },

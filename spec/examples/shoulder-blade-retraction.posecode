@@ -5,6 +5,8 @@ posecode stretch "Shoulder blade retractions"
   step "Reach forward" 1.8s flow:
     shoulders: flex 80
     elbows: flex 20
+    forearms: pronate 80
+    scapulae: protract 18
     chest: flex 6
     ground-lock: feet
     cue "Reach both arms forward at shoulder height, rounding the upper back slightly"
@@ -12,6 +14,8 @@ posecode stretch "Shoulder blade retractions"
   step "Squeeze back" 2s flow:
     shoulders: extend 15
     elbows: flex 95
+    forearms: pronate 80
+    scapulae: retract 20
     chest: extend 12
     ground-lock: feet
     cue "Draw the elbows back and pinch the shoulder blades together"
@@ -19,6 +23,8 @@ posecode stretch "Shoulder blade retractions"
   step "Reset" 1.6s settle:
     shoulders: flex 0
     elbows: flex 0
+    forearms: pronate 80
+    scapulae: hold neutral
     chest: flex 0
     ground-lock: feet
     cue "Release to a tall, neutral posture"

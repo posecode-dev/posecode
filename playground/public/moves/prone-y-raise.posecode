@@ -1,0 +1,39 @@
+posecode exercise "Prone Y raise"
+  rig humanoid
+  pose start = prone
+
+  step "Set" 0.8s settle:
+    shoulders: flex 178
+    shoulders: abduct 35
+    forearms: pronate 80
+    scapulae: elevate 10
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lie face down with the arms in a Y shape"
+
+  step "Lift" 1.2s settle:
+    shoulders: flex 180
+    shoulders: abduct 35
+    forearms: pronate 80
+    scapulae: elevate 5
+    scapulae: retract 12
+    chest: extend 8
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lift the arms, thumbs up, with the shoulder blades wrapping back"
+
+  step "Lower" 1.2s settle:
+    shoulders: flex 178
+    shoulders: abduct 35
+    forearms: pronate 80
+    scapulae: elevate 10
+    scapulae: retract 0
+    chest: extend 0
+    neck: extend 5
+    ankles: plantarflex 50
+    pin: pelvis floor
+    cue "Lower the arms with control"
+
+  repeat 8

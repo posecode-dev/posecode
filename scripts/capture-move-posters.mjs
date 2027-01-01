@@ -21,6 +21,8 @@ const outDir = resolve(repoRoot, "playground/public/posters");
 const SIZE = { width: 1200, height: 630 };
 const WORKERS = 4;
 const JPEG_QUALITY = 0.82;
+/** A figure on the overhead bar fills the top of the view: keep that part. */
+const HANGS_FROM_BAR = /^\s*prop\s+bar\b/m;
 
 /** End time of the phase with the most total joint movement: the key pose. */
 function keyPoseTime(source) {
@@ -34,7 +36,7 @@ function keyPoseTime(source) {
 async function capture(page, origin, preset) {
   await gotoDoc(page, origin, preset.id);
   const base64 = await page.evaluate(
-    async ({ time, width, height, quality }) => {
+    async ({ time, width, height, quality, cropFromTop }) => {
       const viewer = window.__posecodeViewer;
       viewer.pause();
       viewer.seek(time);
@@ -45,12 +47,17 @@ async function capture(page, origin, preset) {
       const out = new OffscreenCanvas(width, height);
       out
         .getContext("2d")
-        .drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, width, height);
+        .drawImage(src, (src.width - sw) / 2, cropFromTop ? 0 : (src.height - sh) / 2, sw, sh, 0, 0, width, height);
       const blob = await out.convertToBlob({ type: "image/jpeg", quality });
       const bytes = new Uint8Array(await blob.arrayBuffer());
       return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
     },
-    { time: keyPoseTime(preset.source), ...SIZE, quality: JPEG_QUALITY },
+    {
+      time: keyPoseTime(preset.source),
+      ...SIZE,
+      quality: JPEG_QUALITY,
+      cropFromTop: HANGS_FROM_BAR.test(preset.source),
+    },
   );
   await writeFile(resolve(outDir, `${preset.id}.jpg`), Buffer.from(base64, "base64"));
 }

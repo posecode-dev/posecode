@@ -21,6 +21,9 @@ export const BONES = [
   "chest",
   "neck",
   "head",
+  // Shoulder blades: clavicle-like bones that carry the shoulder joints.
+  "scapula_left",
+  "scapula_right",
   "shoulder_left",
   "shoulder_right",
   "elbow_left",
@@ -68,6 +71,7 @@ const FINGERS_RIGHT: BoneId[] = [
 ];
 
 const GROUPS: Record<string, BoneId[]> = {
+  scapulae: ["scapula_left", "scapula_right"],
   shoulders: ["shoulder_left", "shoulder_right"],
   elbows: ["elbow_left", "elbow_right"],
   // Anatomical authoring alias: forearm axial rotation lives on the elbow
@@ -212,6 +216,13 @@ const ACTIONS: Record<string, ActionAxis> = {
   // forward is +X (like spine flexion). The renderer counter-rotates the hips
   // so the legs stay planted; see posecode-render/src/timeline.ts.
   hinge: { axis: "x", sign: 1 },
+  // Shoulder blades. The bone runs from the breastbone out to the shoulder
+  // (right side: toward -X), so +Y carries the shoulder forward around the
+  // ribs and -Z carries it up. The renderer keeps the arm's own direction.
+  protract: { axis: "y", sign: 1 },
+  retract: { axis: "y", sign: -1 },
+  elevate: { axis: "z", sign: -1 },
+  depress: { axis: "z", sign: 1 },
 };
 
 /** Every semantic action name the DSL accepts (e.g. "flex", "abduct"). */

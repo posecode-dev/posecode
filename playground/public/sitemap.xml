@@ -90,6 +90,10 @@
     <image:image><image:loc>https://www.posecode.org/posters/spine-rotation.jpg</image:loc></image:image>
   </url>
   <url>
+    <loc>https://www.posecode.org/moves/scapulohumeral-rhythm.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/scapulohumeral-rhythm.jpg</image:loc></image:image>
+  </url>
+  <url>
     <loc>https://www.posecode.org/moves/heel-raises.html</loc>
     <image:image><image:loc>https://www.posecode.org/posters/heel-raises.jpg</image:loc></image:image>
   </url>
@@ -170,6 +174,22 @@
     <image:image><image:loc>https://www.posecode.org/posters/dead-bug.jpg</image:loc></image:image>
   </url>
   <url>
+    <loc>https://www.posecode.org/moves/scapular-push-up.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/scapular-push-up.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.posecode.org/moves/prone-a-raise.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/prone-a-raise.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.posecode.org/moves/prone-t-raise.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/prone-t-raise.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.posecode.org/moves/prone-y-raise.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/prone-y-raise.jpg</image:loc></image:image>
+  </url>
+  <url>
     <loc>https://www.posecode.org/moves/seated-forward-fold.html</loc>
     <image:image><image:loc>https://www.posecode.org/posters/seated-forward-fold.jpg</image:loc></image:image>
   </url>
@@ -184,6 +204,18 @@
   <url>
     <loc>https://www.posecode.org/moves/wall-sit.html</loc>
     <image:image><image:loc>https://www.posecode.org/posters/wall-sit.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.posecode.org/moves/shoulder-shrug.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/shoulder-shrug.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.posecode.org/moves/scapular-pull-up.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/scapular-pull-up.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.posecode.org/moves/chin-up.html</loc>
+    <image:image><image:loc>https://www.posecode.org/posters/chin-up.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://www.posecode.org/moves/box-step.html</loc>

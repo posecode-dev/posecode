@@ -144,19 +144,20 @@ describe("clip-wide constraint diagnostics", () => {
     ]));
   });
 
-  it("detects the residual arm collision while touch-toes lowers its arms", () => {
+  it("reports the forearms lying against the shins while touch-toes holds them", () => {
     const result = probeMovement(source("touch-toes"));
     const collision = result.diagnostics.warnings.find((warning) =>
       warning.id === "self-collision:arm_left:body",
     );
 
+    // The hands hold the shins, which is contact and not a collision. What is
+    // left is the forearm beside the shin, far less than a buried hand was.
     expect(collision).toEqual(expect.objectContaining({
       kind: "self-collision",
-      phaseName: "Rise",
+      phaseName: "Fold",
     }));
-    expect(collision!.value).toBeGreaterThan(0.08);
-    expect(collision!.timeSec).toBeGreaterThan(2.5);
-    expect(collision!.timeSec).toBeLessThan(4.5);
+    expect(collision!.value).toBeGreaterThan(0.03);
+    expect(collision!.value).toBeLessThan(0.07);
   });
 
   it("keeps strict diagnostics visible but non-gating in EvalReport and CLI text", () => {

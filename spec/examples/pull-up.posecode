@@ -18,17 +18,19 @@ posecode exercise "Pull-up"
     cue "Hang from the bar, arms long, shoulders active"
 
   step "Pull up" 1.2s settle:
-    shoulders: flex 90
-    elbows: flex 125
+    shoulders: flex 40
+    shoulders: abduct 30
+    elbows: flex 140
     elbows: pronate 80
-    spine: extend 15
-    chest: extend 10
-    neck: extend 25
+    spine: extend 8
+    chest: extend 5
+    neck: extend 10
     grip: hands bar
     cue "Pull the chest toward the bar, driving the elbows down"
 
   step "Lower" 1.4s settle:
     shoulders: flex 175
+    shoulders: abduct 0
     elbows: flex 5
     elbows: pronate 80
     spine: extend 0
@@ -41,7 +43,6 @@ posecode exercise "Pull-up"
     shoulders: flex 0
     elbows: flex 0
     elbows: pronate 80
-    fingers: flex 0
     ground-lock: feet
     cue "Drop off the bar and rest"
 

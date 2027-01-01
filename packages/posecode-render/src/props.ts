@@ -151,7 +151,7 @@ export function buildProps(types: string[], material?: THREE.Material): PropScen
       // resolved to `bars_left` / `bars_right`; falling back to the centre
       // collapses both hands onto one point and twists the shoulders together.
       const railH = 1.1;
-      const halfSpan = 0.22;
+      const halfSpan = 0.26;
       for (const x of [-halfSpan, halfSpan]) {
         const rail = new THREE.Mesh(
           new THREE.CylinderGeometry(0.022, 0.022, 0.9, 12),

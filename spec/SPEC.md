@@ -50,9 +50,10 @@ Posecode is line- and indentation-oriented. Comments start with `#` or `//`.
 document   = header { directive } ;
 header     = "posecode" kind STRING ;
 kind       = "exercise" | "stretch" | "posture" ;
-directive  = rig | avatar | prop | pose | clip | step | repeat ;
+directive  = rig | avatar | rhythm | prop | pose | clip | step | repeat ;
 rig        = "rig" "humanoid" ;
 avatar     = "avatar" ("avatar1"|"avatar2"|"avatar3") ;
+rhythm     = "rhythm" "scapulohumeral" ;                (* optional: shoulder blades follow the arms *)
 prop       = "prop" ("chair"|"wall"|"bar"|"box"|"dip-bars") ;
 pose       = "pose" "start" "=" startPose [ ":" { startOverride } ] ;
 startOverride = jointTarget ;                         (* indented; sparse overlay, not a phase *)
@@ -160,6 +161,7 @@ New documents should use the canonical v0.2 names.
 
 | Group (plural) | Bones | Singular forms |
 | --- | --- | --- |
+| `scapulae` | `scapula_left`, `scapula_right` | yes |
 | `shoulders` | `shoulder_left`, `shoulder_right` | yes |
 | `elbows` | `elbow_left`, `elbow_right` | yes |
 | `forearms` (alias) | `elbow_left`, `elbow_right` | use `elbow_left` / `elbow_right` |
@@ -173,6 +175,10 @@ New documents should use the canonical v0.2 names.
 Plural names move both sides symmetrically (left-side bones mirror the Y and Z
 axes). Use a singular `*_left` / `*_right` name to move one side. Each finger is a
 single curl (`flex`) joint; the thumb also takes `abduct`/`adduct`.
+
+`scapula_*` is the shoulder blade, modelled as a clavicle-like bone that pivots
+beside the breastbone and carries the shoulder joint. It is not a `reach`
+target, because its origin is that pivot and not a point on the blade.
 
 ---
 
@@ -190,6 +196,8 @@ where the previous phase left it).
 | `twist-left` / `twist-right` | Y (longitudinal) | unambiguous axial turn for spine, chest, neck, or head |
 | `supinate` / `pronate` | Y | forearm roll toward palm-up / palm-down |
 | `dorsiflex` / `plantarflex` | X | ankle up / down |
+| `protract` / `retract` | Y | slide a shoulder blade forward around the ribs / back toward the spine (`scapulae` only) |
+| `elevate` / `depress` | Z | lift a shoulder blade toward the ear / draw it down (`scapulae` only) |
 | `hinge` | X | tip the torso forward over the hips (`pelvis` only) |
 | `hold neutral` | all | reset every channel on the named joint to rest |
 
@@ -197,6 +205,21 @@ where the previous phase left it).
 over the hip line while the legs stay planted and vertical (the renderer
 counter-rotates the hips). Use it, not spinal `flex`, for a flat-back forward
 bend: deadlift, bent-over row, good-morning, or a bow.
+
+A shoulder-blade action **moves the shoulder joint without swinging the arm**.
+Shoulder angles are always measured from the trunk, so `scapulae: elevate 28`
+with `shoulders: flex 90` lifts a horizontal arm and leaves it horizontal. The
+blades hold still unless they are authored or the document opts in to a
+`rhythm`:
+
+- `rhythm scapulohumeral` makes each blade follow its own arm. The renderer adds
+  up to 16° of retraction and 6° of elevation to any authored `scapula_*`
+  target, growing linearly with the arm's elevation from the side and reaching
+  the full amount at 120°. The sum stays inside the §4 limits. An arm drawn back
+  behind the trunk is extension, not elevation, and adds less. The two amounts
+  are the clavicle's mean motion over three planes of arm raising in
+  [Ludewig et al. 2009](https://doi.org/10.2106/JBJS.G.01483); the linear ramp
+  is a simplification of this renderer.
 
 `rotate-in` / `rotate-out` describe internal and external rotation only on a
 shoulder or hip. Use `twist-left` / `twist-right` for axial bones; older axial
@@ -232,6 +255,7 @@ safety guarantee. Selected ceilings (degrees):
 
 | Joint | flex | extend | abduct | other |
 | --- | --- | --- | --- | --- |
+| scapula | n/a | n/a | n/a | protract 20 / retract 20 / elevate 30 / depress 10 |
 | shoulder | 180 | 60 | 180 | rot-in 70 / rot-out 90 |
 | elbow | 154 | 10 | n/a | supinate 92 / pronate 84 |
 | hip | 135 | 20 | 45 | n/a |
@@ -245,6 +269,14 @@ safety guarantee. Selected ceilings (degrees):
 
 **Note:** These are general literature values, not medical advice. Consult a
 qualified professional for physiotherapy or exercise prescription.
+
+**Shoulder blades:** the `scapula` limits are rotations of the clavicle at the
+breastbone, not the tilt or upward rotation of the blade itself. Published
+values vary and are often given for both directions together: about 40° for
+elevation plus depression and 35° for protraction plus retraction
+([Kenhub](https://www.kenhub.com/en/library/anatomy/sternoclavicular-joint)), or
+30–40° and 30–35° ([WikiMSK](https://wikimsk.org/wiki/Shoulder_Biomechanics)).
+The configured limits split those totals between the two directions.
 
 A pelvis hinge counter-rotates the hips in the renderer. The validator therefore
 also checks the **combined** hinge + carried hip-flexion result and clamps the
@@ -266,7 +298,7 @@ Posecode provides four distinct contact mechanisms. Choosing the correct mechani
 ### The Fundamental Rule: Pin Moves the Body; Reach Moves the Limb
 
 1. **`pin` moves the body**: The solver translates the figure's entire floating root in 3D space so that the primary effector sits precisely on the target anchor. The rest of the body carries with this translation.
-2. **`reach` moves the limb**: The solver runs Cyclic Coordinate Descent (CCD) along the limb hierarchy (e.g. shoulder → elbow → wrist). The root position remains unmoved. If the target is beyond kinematic reach or would violate configured range-of-motion limits, the limb reaches as far as legal angles allow and records an explicit diagnostic residual.
+2. **`reach` moves the limb**: The solver runs Cyclic Coordinate Descent (CCD) along the limb hierarchy (e.g. shoulder → elbow → wrist). It never moves a shoulder blade. The root position remains unmoved. If the target is beyond kinematic reach or would violate configured range-of-motion limits, the limb reaches as far as legal angles allow and records an explicit diagnostic residual.
 
 #### Visual Comparison: Reach vs. Pin on the Floor
 
@@ -394,9 +426,14 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    parsed: missing, unsupported, and geometrically unreachable reach targets
    remain explicit diagnostics. A palm or fist declared against the floor also
    presents its matching contact surface to the floor. For a palm, the solver
-   may redistribute incompatible authored roll into a legal forearm/wrist frame;
+   may roll the forearm and swing the elbow to lay the hand flat with the fingers
+   pointing away from the body;
    the explicit floor contact takes priority, and every adjusted joint remains
-   inside the same configured ROM.
+   inside the same configured ROM. A hand sent to a joint of its own body
+   (`ankle_*`, `knee_*`, `wrist_*`, `elbow_*`) takes hold of that limb: the
+   palm lies on the skin and the fingers close round it. An ankle is held by
+   the shin just above it. The residual of such a reach is the distance from
+   the palm to the limb.
 5. **Props**: `prop chair|wall|bar|box|dip-bars` adds a scene object at a
    fixed default placement (chair/wall behind, bar overhead, box in front,
    dip bars either side); its named anchors (`seat`, `wall`, `bar`, `box`,
@@ -419,9 +456,19 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    two-handed bar or rail contact.
 7. **Grips**: `grip: hands bar|bars` is the dedicated two-hand contact for an
    overhead bar or dip rails; side-specific `hand_left` / `hand_right` forms are
-   also available. A grip resolves independent left/right anchors, uses arm IK
-   for each hand, orients the terminal contact, and closes the fingers. The
-   matching prop must be declared. Use grips, rather than hand pins, for hangs,
+   also available. A grip resolves independent left/right anchors and solves each
+   whole arm so that the bar lies across the palm inside the closed fingers; the
+   anchor is the centre of the grip, not the wrist joint. A grip is taken and
+   let go over time: across the step that first declares it the body travels to
+   the bar and the fingers then close, and across the first step without it the
+   fingers open and the body comes away. A grip counts as a contact only at the
+   end of a step that declares it. On an overhead bar the
+   forearm chooses the grip: `pronate 50` or more takes it overhand (a pull-up),
+   and `pronate 30` or less, or any `supinate`, takes it underhand (a chin-up).
+   Between those the hand turns from one to the other. A document that authors
+   no forearm roll keeps the roll of its start pose, which is overhand for
+   `standing`. On dip rails the
+   palms press down with the thumbs forward. The matching prop must be declared. Use grips, rather than hand pins, for hangs,
    pull-ups, and dips.
 8. **Spatial choreography**: `turn: <deg>` rotates the figure's facing (yaw
    about vertical) and `travel: <x> <z>` moves it across the floor (world metres
@@ -466,6 +513,7 @@ interface PosecodeIR {
   name: string;
   rig: string;              // "humanoid"
   avatar?: string;          // "avatar1" | "avatar2" | "avatar3"
+  rhythm?: string;          // "scapulohumeral"
   startPose?: string;       // "plank" | "standing" | ...
   startPoseOverrides?: {    // sparse, ROM-clamped overlay on startPose
     boneId: string;
