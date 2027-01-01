@@ -3,6 +3,7 @@
  * build IR by hand so they can use angles the parser's ROM would clamp:
  * Y = protract/retract, Z = elevate/depress, right side unmirrored.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { eulerRomFor, parse, type JointTarget, type PosecodeIR } from "posecode-parser";
@@ -333,4 +334,27 @@ describe("rhythm scapulohumeral", () => {
       expect(q.angleTo(m.bones.get(id)!.quaternion), id).toBeLessThan(1e-4);
     }
   });
+});
+
+describe("prone raises", () => {
+  it.each(["prone-a-raise", "prone-t-raise", "prone-y-raise"])(
+    "%s lowers the blades back to where the rep started",
+    (id) => {
+      const source = readFileSync(
+        new URL(`../../../spec/examples/${id}.posecode`, import.meta.url),
+        "utf8",
+      );
+      const { ir, errors } = parse(source);
+      expect(errors).toEqual([]);
+      const { segments } = buildTimeline(ir!);
+      const endOf = (name: string): Mannequin =>
+        poseAt(ir!, segments.find((segment) => segment.name === name)!.end - 1e-4);
+      const [set, lift, lower] = ["Set", "Lift", "Lower"].map(endOf);
+      for (const side of SIDES) {
+        const blade = (m: Mannequin): THREE.Quaternion => m.bones.get(`scapula_${side}`)!.quaternion;
+        expect(blade(lift!).angleTo(blade(set!)) / DEG, side).toBeGreaterThan(5);
+        expect(blade(lower!).angleTo(blade(set!)) / DEG, side).toBeLessThan(0.1);
+      }
+    },
+  );
 });
