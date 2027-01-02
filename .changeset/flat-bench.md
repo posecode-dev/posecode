@@ -1,7 +1,6 @@
 ---
 "posecode-parser": minor
 "posecode-render": minor
-"posecode-language": minor
 "posecode-mcp": minor
 ---
 
