@@ -338,7 +338,8 @@ warning as permission to invent a pairing.
    Ground contacts are a closed vocabulary: use `ground-lock: hands, feet` in a
    high plank, `ground-lock: forearms, feet` in a forearm plank, and
    `ground-lock: back` for supine floor work. `feet` keeps the soles flat; for a
-   lifted heel under load, use `toes` and author the ankle angle. Do not invent contact names.
+   lifted heel under load, use `toes` and author the ankle angle. To step a foot
+   to a new place, lock only the other foot while it moves, then lock both. Do not invent contact names.
 6. Use `ground-lock` only for floor supports already meant to stay planted.
    Use `reach` to move a limb to a target, `pin` when a single contact must move
    the whole body, and `grip` for a bar or rails. Never combine `ground-lock`,

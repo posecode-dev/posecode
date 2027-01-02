@@ -431,7 +431,12 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    `elbow_left|elbow_right`, `foot_left|foot_right`, `toe_left|toe_right`) stay
    planted while the body moves. A foot under `feet` is levelled onto its sole as
    far as the loaded ankle limit allows. A foot under `toes` is not levelled, and
-   the change between the two fades over the phase. `back` holds the pelvis-to-ribcage surface on the floor for supine
+   the change between the two fades over the phase. Each foot holds its place from
+   the start of the clip. A foot that takes the floor while the other foot stays
+   locked through both phases (a lunge, a step) holds the place where the pose puts
+   it beside that foot instead, and keeps it until it is released. It starts to
+   hold the body when that phase ends. The loop starts again from the first
+   places, so end a looping clip with the feet back there. `back` holds the pelvis-to-ribcage surface on the floor for supine
    work such as dead bugs. Unsupported contact names are line-anchored
    validation errors.
 4. **Reach-IK**: a `reach:` line drives an effector (`hand_*`, `fist_*`,

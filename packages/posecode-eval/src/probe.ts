@@ -44,6 +44,7 @@ import {
   groundFigure,
   isDipBarGrip,
   levelPlantedFeet,
+  solvePlants,
   toeAnchors,
   type Mannequin,
   needsSupportRefinement,
@@ -355,6 +356,7 @@ export function probeMovement(
     }
   }
   for (const [id, point] of toeAnchors(m)) groundTargets.set(id, point);
+  const plants = solvePlants(m, tl, ir.phases, groundTargets);
 
   // Precompute world positions of all effectors at start of each segment
   const segmentStartEffectors: Map<string, THREE.Vector3>[] = [];
@@ -726,7 +728,7 @@ export function probeMovement(
     // Mirror the viewer's per-frame anchors: captured targets carried along
     // by this phase's yaw/travel so planting composes with choreography.
     const anchors = new Map<string, THREE.Vector3>();
-    for (const [id, captured] of groundTargets) {
+    for (const [id, captured] of plants[phaseIndex] ?? groundTargets) {
       const v = captured.clone();
       if (info.rootYaw !== 0) {
         v.sub(baseRootPos).applyAxisAngle(WORLD_Y, info.rootYaw).add(baseRootPos);
@@ -735,7 +737,7 @@ export function probeMovement(
       v.z += info.rootOffset.z;
       anchors.set(id, v);
     }
-    applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
+    applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
     // Same production ordering as Viewer.frame(): whole-body pins, bar grips,
     // solid-prop correction, then ROM-constrained per-limb reach IK.
     const pendingContacts: PendingContact[] = [
@@ -764,7 +766,7 @@ export function probeMovement(
     // support, then solve the independent limbs once more before floor safety.
     if (needsSupportRefinement(info)) {
       for (let refinement = 0; refinement < 3; refinement++) {
-        applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
+        applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
         reachContacts = applyReaches(info.reaches);
         alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
         enforceContactRom(m);
@@ -871,7 +873,7 @@ export function probeMovement(
       depenetrate(m);
 
       const anchors = new Map<string, THREE.Vector3>();
-      for (const [id, captured] of groundTargets) {
+      for (const [id, captured] of plants[phaseIndex] ?? groundTargets) {
         const point = captured.clone();
         if (info.rootYaw !== 0) {
           point.sub(baseRootPos).applyAxisAngle(WORLD_Y, info.rootYaw).add(baseRootPos);
@@ -880,7 +882,7 @@ export function probeMovement(
         point.z += info.rootOffset.z;
         anchors.set(id, point);
       }
-      applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
+      applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
       applyPins(info.pins, phaseIndex);
       applyGrips(info.grips);
 
@@ -903,7 +905,7 @@ export function probeMovement(
       enforceContactRom(m);
       if (needsSupportRefinement(info)) {
         for (let refinement = 0; refinement < 3; refinement++) {
-          applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
+          applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
           applyReaches(info.reaches);
           alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
           enforceContactRom(m);

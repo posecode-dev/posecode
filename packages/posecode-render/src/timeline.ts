@@ -18,6 +18,7 @@ import type {
   TimingMode,
 } from "posecode-parser";
 import { footContact } from "posecode-parser";
+import { landsBesideHeldFoot } from "./plants.js";
 import { poseFor, type PoseSpec } from "./poses.js";
 import { SCAPULA_PAIRS, bladeEulerDeg } from "./scapula.js";
 
@@ -93,6 +94,8 @@ export interface BuiltTimeline {
     grips: WeightedGripTarget[];
     /** How far each ground-locked foot is held flat: 1 on the sole, 0 on the toes. */
     soleWeights: Record<"left" | "right", number>;
+    /** Feet on their way to a new place beside a held foot: they do not hold the body yet. */
+    landing: Record<"left" | "right", boolean>;
     /** Interpolated root facing (yaw about world Y, radians). */
     rootYaw: number;
     /** Interpolated root ground offset (world X/Z metres) from the load spot. */
@@ -480,6 +483,10 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
         soleWeights: {
           left: soleWeight(a, b, "left", eased),
           right: soleWeight(a, b, "right", eased),
+        },
+        landing: {
+          left: landsBesideHeldFoot(a, b, "left"),
+          right: landsBesideHeldFoot(a, b, "right"),
         },
         rootYaw,
         rootOffset,

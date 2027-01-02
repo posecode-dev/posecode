@@ -37,6 +37,9 @@ import { footContact } from "posecode-parser";
 import { floorTargetForEffector, measureFootContact, type SoleWeights } from "./contacts.js";
 import { SCAPULA_PAIRS } from "./scapula.js";
 
+/** Feet that are on their way to a new place beside a held foot. */
+export type LandingFeet = Readonly<Record<"left" | "right", boolean>>;
+
 const ROOT_X = new THREE.Vector3(1, 0, 0);
 
 /**
@@ -97,13 +100,15 @@ export function isGroundLockFootPlanted(surfaceMinY: number): boolean {
  * `anchors` (optional) maps effector bone ids to the world position each
  * planted foot should hold, already transformed by the phase's yaw/travel. A
  * foot under `toes` holds its toe edge at `toe_left` / `toe_right` instead.
- * `soleWeights` (from the timeline) fades a foot from one anchor to the other.
+ * `soleWeights` (from the timeline) fades a foot from one anchor to the other, and
+ * `landing` names the feet that do not hold the body yet.
  */
 export function applyGroundLock(
   m: Mannequin,
   active: string[],
   anchors?: ReadonlyMap<string, THREE.Vector3>,
   soleWeights?: SoleWeights,
+  landing?: LandingFeet,
 ): void {
   if (active.length === 0) return;
   const ids = activeEffectorIds(m, active);
@@ -174,7 +179,7 @@ export function applyGroundLock(
     // bone sits ~0.04m above the sole (foot box + capsule radius), so
     // anchoring the bone itself left the visible foot sunk into the floor.
     dropFeetToFloor(m, feet);
-    if (anchors) plantFeetHorizontally(m, feet, anchors, active, soleWeights);
+    if (anchors) plantFeetHorizontally(m, feet, anchors, active, soleWeights, landing);
   }
 }
 
@@ -236,7 +241,8 @@ function dropFeetToFloor(m: Mannequin, feet: string[]): void {
 /**
  * Translate the root in X/Z so grounded feet return to their anchors (see
  * module doc). Runs after vertical grounding so "near the floor" is judged in
- * the final vertical placement.
+ * the final vertical placement. A landing foot follows its leg while another
+ * foot holds the body: the pose brings it to its new anchor when the phase ends.
  */
 function plantFeetHorizontally(
   m: Mannequin,
@@ -244,10 +250,9 @@ function plantFeetHorizontally(
   anchors: ReadonlyMap<string, THREE.Vector3>,
   active: readonly string[],
   soleWeights?: SoleWeights,
+  landing?: LandingFeet,
 ): void {
-  let dx = 0;
-  let dz = 0;
-  let n = 0;
+  const pulls: { offset: THREE.Vector3; landing: boolean }[] = [];
   for (const id of feet) {
     const side = id.endsWith("_left") ? "left" : "right";
     const anchor = anchors.get(id);
@@ -260,13 +265,12 @@ function plantFeetHorizontally(
     const toeAnchor = anchors.get(`toe_${side}`);
     const toe = soleWeight < 1 && toeAnchor ? measureFootContact(m, side) : null;
     if (toe) offset.lerp(toeAnchor!.clone().sub(new THREE.Vector3(...toe.toeCenter)), 1 - soleWeight);
-    dx += offset.x;
-    dz += offset.z;
-    n++;
+    pulls.push({ offset, landing: landing?.[side] ?? false });
   }
-  if (n > 0) {
-    m.root.position.x += dx / n;
-    m.root.position.z += dz / n;
-    m.root.updateMatrixWorld(true);
-  }
+  const holding = pulls.filter((pull) => !pull.landing);
+  const used = holding.length > 0 ? holding : pulls;
+  if (used.length === 0) return;
+  m.root.position.x += used.reduce((sum, { offset }) => sum + offset.x, 0) / used.length;
+  m.root.position.z += used.reduce((sum, { offset }) => sum + offset.z, 0) / used.length;
+  m.root.updateMatrixWorld(true);
 }

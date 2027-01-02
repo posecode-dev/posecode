@@ -1,53 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as THREE from "three";
-import { parse } from "posecode-parser";
-import { applyGroundLock, groundFigure } from "../src/groundlock.js";
-import { enforceContactRom, levelPlantedFeet, toeAnchors } from "../src/contacts.js";
-import { buildMannequin } from "../src/mannequin.js";
-import { buildTimeline } from "../src/timeline.js";
-
-const RATE = 240;
-const doc = (pose: string, steps: string[][]): string => [
-  'posecode exercise "Handover"', "  rig humanoid", `  pose start = ${pose}`,
-  ...steps.flatMap((lines, i) => [`  step "S${i + 1}" 1s flow:`, ...lines.map((line) => `    ${line}`)]),
-  "  repeat 1",
-].join("\n");
-
-interface Frame { root: THREE.Vector3; ankleDeg: number }
-
-/**
- * Solves the clip frame by frame, in the order of the viewer. Returns the frames from
- * the first contact change to the last step: the loop reset after it has no contacts.
- */
-function solveClip(source: string): Frame[] {
-  const { ir, errors } = parse(source);
-  expect(errors).toEqual([]);
-  const m = buildMannequin();
-  const timeline = buildTimeline(ir!);
-  timeline.sample(0, m.bones);
-  m.root.updateMatrixWorld(true);
-  groundFigure(m);
-  const start = m.root.position.clone();
-  const anchors = new Map([...toeAnchors(m), ...["ankle_left", "ankle_right"].map((id) =>
-    [id, m.bones.get(id)!.getWorldPosition(new THREE.Vector3())] as const)]);
-  const first = RATE - 1;
-  const last = ir!.phases.length * RATE - 1;
-  return Array.from({ length: last - first + 1 }, (_, offset) => {
-    m.bones.forEach((bone) => bone.quaternion.identity());
-    const info = timeline.sample((first + offset) / RATE, m.bones);
-    m.root.position.copy(start);
-    m.root.updateMatrixWorld(true);
-    applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
-    levelPlantedFeet(m, info.groundLock, info.soleWeights);
-    enforceContactRom(m);
-    groundFigure(m);
-    const ankle = m.bones.get("ankle_left")!.quaternion;
-    return { root: m.root.position.clone(), ankleDeg: THREE.MathUtils.radToDeg(new THREE.Euler().setFromQuaternion(ankle).x) };
-  });
-}
-
-const largest = (frames: Frame[], of: (a: Frame, b: Frame) => number): number =>
-  Math.max(...frames.slice(1).map((frame, i) => of(frames[i]!, frame)));
+import { doc, largest, solveClip } from "./solve-clip.js";
 
 const UP = ["ankles: plantarflex 30", "ground-lock: toes"];
 const DOWN = ["ankles: dorsiflex 0", "ground-lock: feet"];
