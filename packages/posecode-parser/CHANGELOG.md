@@ -1,5 +1,12 @@
 # posecode-parser
 
+## 0.10.0
+
+### Minor Changes
+
+- 1282f67: Add `prop bench`, a flat bench for a figure that lies on its back. `ground-lock: back` rests the back on the bench when the document declares one, and on the floor when it does not. Use `reach: feet floor` to put the feet down. Adds `bodySupport` and `keepFeetAboveFloor`, and `backRest` in the prop scene.
+- ad5e75b: Add a loaded ankle limit and toe contact. A foot under `ground-lock` can now dorsiflex to 35°, and a free foot keeps the 15° limit, so deep squats and pliés keep their heels down. `ground-lock: toes` (or `toe_left`, `toe_right`) plants a foot with the heel up on purpose. Documents with planted feet can look different: heels that the old limit lifted now stay on the floor.
+
 ## 0.9.1
 
 ### Patch Changes
