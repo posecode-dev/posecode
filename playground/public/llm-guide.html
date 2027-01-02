@@ -176,7 +176,7 @@ Rules:
   - `spine`, `neck`, `head`: `flex` `extend` `abduct` `adduct` `twist-left` `twist-right`
   - `chest`: `flex` `extend` `twist-left` `twist-right`
 - Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`; `toes`, `toe_left`, `toe_right` for heels that are up on purpose). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
-- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`.
+- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`, `prop bench`.
 - `cue` is display text only. It never moves the figure.
 - Not supported: jumps with free flight, two people, arbitrary equipment, facial expression, exact sign language. Say so instead of faking it.
 
@@ -231,7 +231,7 @@ Full guide: https://www.posecode.org/llm-guide.html</code></pre>
 <pre class="code-block"><code>posecode &lt;kind&gt; &quot;&lt;Name&gt;&quot;          # kind = exercise | stretch | posture
   rig humanoid
   rhythm scapulohumeral        # optional: shoulder blades follow the arms as they rise
-  prop &lt;type&gt;                  # optional: chair | wall | bar | box | dip-bars (repeatable)
+  prop &lt;type&gt;                  # optional: chair | wall | bar | box | dip-bars | bench (repeatable)
   pose start = &lt;pose&gt;          # neutral | standing | first-position | plank | supine | prone | seated
   # Or append `:` and indent sparse joint overrides beneath it:
   pose start = &lt;pose&gt;:
@@ -299,7 +299,7 @@ step &quot;Missing prop&quot; 1s settle:
 <h2>Closed-vocabulary quick reference</h2>
 <p>Do not infer new words from anatomy or English. Use only these canonical names.</p>
 <h3>Document and timing words</h3>
-<ul><li>Kinds: <code>exercise | stretch | posture</code></li><li>Rig: <code>humanoid</code></li><li>Optional avatar appearance: <code>avatar1 | avatar2 | avatar3</code></li><li>Optional rhythm: <code>scapulohumeral</code></li><li>Start poses: <code>neutral | standing | first-position | plank | supine | prone | seated</code></li><li>Timing modes: <code>flow | settle | drive | snap | linear</code></li><li>Props: <code>chair | wall | bar | box | dip-bars</code></li></ul>
+<ul><li>Kinds: <code>exercise | stretch | posture</code></li><li>Rig: <code>humanoid</code></li><li>Optional avatar appearance: <code>avatar1 | avatar2 | avatar3</code></li><li>Optional rhythm: <code>scapulohumeral</code></li><li>Start poses: <code>neutral | standing | first-position | plank | supine | prone | seated</code></li><li>Timing modes: <code>flow | settle | drive | snap | linear</code></li><li>Props: <code>chair | wall | bar | box | dip-bars | bench</code></li></ul>
 <h3>Joint/action compatibility</h3>
 <div class="table-wrap"><table><thead><tr><th>Joint names</th><th>Allowed actions</th></tr></thead><tbody>
 <tr><td><code>scapulae</code>, <code>scapula_left</code>, <code>scapula_right</code></td><td><code>protract retract elevate depress</code></td></tr>
@@ -326,6 +326,7 @@ step &quot;Missing prop&quot; 1s settle:
 <tr><td><code>prop bar</code></td><td><code>bar</code>, <code>bar_left</code>, <code>bar_right</code></td><td>overhead hand contact</td></tr>
 <tr><td><code>prop box</code></td><td><code>box</code></td><td>step-up foot contact</td></tr>
 <tr><td><code>prop dip-bars</code></td><td><code>bars</code>, <code>bars_left</code>, <code>bars_right</code></td><td>rail support</td></tr>
+<tr><td><code>prop bench</code></td><td><code>bench</code></td><td>lie on it: <code>pose start = supine</code>, <code>ground-lock: back</code>, <code>reach: feet floor</code></td></tr>
 </tbody></table></div>
 <p>For grouped grips use the bare paired anchor: <code>grip: hands bar</code> or <code>grip: hands bars</code>. For one hand, use the matching side on both effector and anchor, such as <code>grip: hand_left bar_left</code>.</p>
 <h2>Joints</h2>
@@ -419,7 +420,7 @@ step &quot;Missing prop&quot; 1s settle:
   cue &quot;Hinge and reach toward the ankles&quot;</code></pre>
 <p>A hand sent to a joint of its own body (<code>ankle_*</code>, <code>knee_*</code>, <code>wrist_*</code>, <code>elbow_*</code>) holds that limb: the palm lies on the skin and the fingers close round it. Do not add <code>fingers:</code> lines for that, or for a <code>grip</code>.</p>
 <p>A hand or fist sent to the floor is also oriented onto its palm or knuckles. That explicit surface contact can adjust forearm/wrist roll within ROM, so do not fight it with a contradictory palm-facing cue.</p>
-<ul><li><strong>Props</strong>: <code>prop chair | wall | bar | box | dip-bars</code> (top level). The chair sits behind the figure (sit-to-stand, box squat), the wall behind that (wall sit), the bar overhead, the box in front (step-ups), and the dip bars either side at hip-press height (<code>grip: hands bars</code> + elbow flex = triceps dips).</li><li><strong>Pins</strong>: <code>pin: &lt;effector&gt; &lt;anchor&gt;</code> moves the whole BODY so the effector sits on the anchor (vs <code>reach</code>, which moves just the limb). Use one primary pin for body translation: <code>pin: foot_right box</code> can support a step-up, and <code>pin: pelvis floor</code> can keep the pelvis on the mat. Use <code>grip</code>, not several simultaneous hand pins, for a bar or rails.</li><li><strong>Grips</strong>: <code>grip: hands bar</code> or <code>grip: hands bars</code> is the dedicated two-hand prop contact. It assigns separate left/right anchors, solves both arms, and closes the fingers. Declare <code>prop bar</code> or <code>prop dip-bars</code> first. Prefer this to multiple pins for a pull-up, hang, or dip. On an overhead bar <code>elbows: pronate 80</code> gives an overhand grip (pull-up) and <code>elbows: supinate 0</code> an underhand grip (chin-up). Always author one of them.</li><li><strong>Shoulder blades</strong>: author <code>scapulae</code> when the blades are the point of the movement: a shrug, a scapular push-up, a prone Y/T/A raise, or the set at the start of a pull-up. Keep the elbows and shoulders still in those phases so the blades do the work. For ordinary overhead work, add the header line <code>rhythm scapulohumeral</code> instead and leave <code>scapulae</code> out. It is off by default.</li></ul>
+<ul><li><strong>Props</strong>: <code>prop chair | wall | bar | box | dip-bars | bench</code> (top level). The chair sits behind the figure (sit-to-stand, box squat), the wall behind that (wall sit), the bar overhead, the box in front (step-ups), and the dip bars either side at hip-press height (<code>grip: hands bars</code> + elbow flex = triceps dips).</li><li><strong>Pins</strong>: <code>pin: &lt;effector&gt; &lt;anchor&gt;</code> moves the whole BODY so the effector sits on the anchor (vs <code>reach</code>, which moves just the limb). Use one primary pin for body translation: <code>pin: foot_right box</code> can support a step-up, and <code>pin: pelvis floor</code> can keep the pelvis on the mat. Use <code>grip</code>, not several simultaneous hand pins, for a bar or rails.</li><li><strong>Grips</strong>: <code>grip: hands bar</code> or <code>grip: hands bars</code> is the dedicated two-hand prop contact. It assigns separate left/right anchors, solves both arms, and closes the fingers. Declare <code>prop bar</code> or <code>prop dip-bars</code> first. Prefer this to multiple pins for a pull-up, hang, or dip. On an overhead bar <code>elbows: pronate 80</code> gives an overhand grip (pull-up) and <code>elbows: supinate 0</code> an underhand grip (chin-up). Always author one of them.</li><li><strong>Shoulder blades</strong>: author <code>scapulae</code> when the blades are the point of the movement: a shrug, a scapular push-up, a prone Y/T/A raise, or the set at the start of a pull-up. Keep the elbows and shoulders still in those phases so the blades do the work. For ordinary overhead work, add the header line <code>rhythm scapulohumeral</code> instead and leave <code>scapulae</code> out. It is off by default.</li></ul>
 <pre class="code-block" data-lang="posecode"><code>posecode exercise &quot;Scapular push-up&quot;
   rig humanoid
   pose start = plank

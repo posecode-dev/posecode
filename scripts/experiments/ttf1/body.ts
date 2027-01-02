@@ -12,7 +12,7 @@
  */
 import * as THREE from "three";
 
-export const RIGS = ["body-palm-male", "body-palm-female"] as const;
+export const RIGS = ["body-palm-male", "body-palm-female", "body-grip-male", "body-grip-female"] as const;
 export type RigName = (typeof RIGS)[number];
 
 export const JOINTS = [
@@ -42,7 +42,7 @@ const ofMale = shareOf(1.82);
 const ofFemale = shareOf(1.71);
 
 /** Rest positions for the side of positive x. */
-const POSITIVE_SIDE: Readonly<Record<RigName, Readonly<Record<Point, THREE.Vector3>>>> = {
+const POSITIVE_SIDE: Readonly<Record<"body-palm-male" | "body-palm-female", Readonly<Record<Point, THREE.Vector3>>>> = {
   "body-palm-male": {
     hip: centre(0.092, 0.955, -0.015),
     knee: centre(0.126, 0.53, -0.045),
@@ -83,4 +83,7 @@ function bodyFrom(points: Readonly<Record<Point, THREE.Vector3>>): Body {
 export const BODIES: Readonly<Record<RigName, Body>> = {
   "body-palm-male": bodyFrom(POSITIVE_SIDE["body-palm-male"]),
   "body-palm-female": bodyFrom(POSITIVE_SIDE["body-palm-female"]),
+  // The same bodies with closed hands. The joint centres do not change.
+  "body-grip-male": bodyFrom(POSITIVE_SIDE["body-palm-male"]),
+  "body-grip-female": bodyFrom(POSITIVE_SIDE["body-palm-female"]),
 };

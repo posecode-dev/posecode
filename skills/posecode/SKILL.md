@@ -52,7 +52,7 @@ Rules:
   - `spine`, `neck`, `head`: `flex` `extend` `abduct` `adduct` `twist-left` `twist-right`
   - `chest`: `flex` `extend` `twist-left` `twist-right`
 - Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`; `toes`, `toe_left`, `toe_right` for heels that are up on purpose). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
-- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`.
+- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`, `prop bench`.
 - `cue` is display text only. It never moves the figure.
 - Not supported: jumps with free flight, two people, arbitrary equipment, facial expression, exact sign language. Say so instead of faking it.
 

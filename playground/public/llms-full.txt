@@ -54,7 +54,7 @@ Rules:
   - `spine`, `neck`, `head`: `flex` `extend` `abduct` `adduct` `twist-left` `twist-right`
   - `chest`: `flex` `extend` `twist-left` `twist-right`
 - Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`; `toes`, `toe_left`, `toe_right` for heels that are up on purpose). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
-- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`.
+- Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`, `prop bench`.
 - `cue` is display text only. It never moves the figure.
 - Not supported: jumps with free flight, two people, arbitrary equipment, facial expression, exact sign language. Say so instead of faking it.
 
@@ -253,7 +253,7 @@ posecode exercise "Movement name"
 posecode <kind> "<Name>"          # kind = exercise | stretch | posture
   rig humanoid
   rhythm scapulohumeral        # optional: shoulder blades follow the arms as they rise
-  prop <type>                  # optional: chair | wall | bar | box | dip-bars (repeatable)
+  prop <type>                  # optional: chair | wall | bar | box | dip-bars | bench (repeatable)
   pose start = <pose>          # neutral | standing | first-position | plank | supine | prone | seated
   # Or append `:` and indent sparse joint overrides beneath it:
   pose start = <pose>:
@@ -369,7 +369,7 @@ Do not infer new words from anatomy or English. Use only these canonical names.
 - Optional rhythm: `scapulohumeral`
 - Start poses: `neutral | standing | first-position | plank | supine | prone | seated`
 - Timing modes: `flow | settle | drive | snap | linear`
-- Props: `chair | wall | bar | box | dip-bars`
+- Props: `chair | wall | bar | box | dip-bars | bench`
 
 ### Joint/action compatibility
 
@@ -420,6 +420,7 @@ Prop declarations expose only these anchors:
 | `prop bar` | `bar`, `bar_left`, `bar_right` | overhead hand contact |
 | `prop box` | `box` | step-up foot contact |
 | `prop dip-bars` | `bars`, `bars_left`, `bars_right` | rail support |
+| `prop bench` | `bench` | lie on it: `pose start = supine`, `ground-lock: back`, `reach: feet floor` |
 
 For grouped grips use the bare paired anchor: `grip: hands bar` or
 `grip: hands bars`. For one hand, use the matching side on both effector and
@@ -655,7 +656,7 @@ posecode exercise "Body-weight hip hinge"
   That explicit surface contact can adjust forearm/wrist roll within ROM, so do
   not fight it with a contradictory palm-facing cue.
 
-- **Props**: `prop chair | wall | bar | box | dip-bars` (top level). The chair
+- **Props**: `prop chair | wall | bar | box | dip-bars | bench` (top level). The chair
   sits behind the figure (sit-to-stand, box squat), the wall behind that (wall
   sit), the bar overhead, the box in front (step-ups), and the dip bars either
   side at hip-press height (`grip: hands bars` + elbow flex = triceps dips).
@@ -866,7 +867,7 @@ directive  = rig | avatar | rhythm | prop | pose | clip | step | repeat ;
 rig        = "rig" "humanoid" ;
 avatar     = "avatar" ("avatar1"|"avatar2"|"avatar3") ;
 rhythm     = "rhythm" "scapulohumeral" ;                (* optional: shoulder blades follow the arms *)
-prop       = "prop" ("chair"|"wall"|"bar"|"box"|"dip-bars") ;
+prop       = "prop" ("chair"|"wall"|"bar"|"box"|"dip-bars"|"bench") ;
 pose       = "pose" "start" "=" startPose [ ":" { startOverride } ] ;
 startOverride = jointTarget ;                         (* indented; sparse overlay, not a phase *)
 startPose  = "neutral"|"standing"|"first-position"|"plank"|"supine"|"prone"|"seated" ;
@@ -1249,7 +1250,11 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    it beside that foot instead, and keeps it until it is released. It starts to
    hold the body when that phase ends. The loop starts again from the first
    places, so end a looping clip with the feet back there. `back` holds the pelvis-to-ribcage surface on the floor for supine
-   work such as dead bugs. Unsupported contact names are line-anchored
+   work such as dead bugs. With `prop bench` it holds that surface on top of the
+   bench (0.43 m). A figure that starts `supine` also stays on the bench in a step
+   with no ground-lock, pin, or grip, and while the loop resets. Use
+   `reach: feet floor` to put the feet down. `ground-lock: feet` and `pin` move the
+   body off the bench. Unsupported contact names are line-anchored
    validation errors.
 4. **Reach-IK**: a `reach:` line drives an effector (`hand_*`, `fist_*`,
    `elbow_*`, `knee_*`, or `foot_*`, plus their supported groups) to a
@@ -1274,10 +1279,10 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    palm lies on the skin and the fingers close round it. An ankle is held by
    the shin just above it. The residual of such a reach is the distance from
    the palm to the limb.
-5. **Props**: `prop chair|wall|bar|box|dip-bars` adds a scene object at a
+5. **Props**: `prop chair|wall|bar|box|dip-bars|bench` adds a scene object at a
    fixed default placement (chair/wall behind, bar overhead, box in front,
-   dip bars either side); its named anchors (`seat`, `wall`, `bar`, `box`,
-   `bars`) become reach, pin, or grip targets. Selected prop surfaces declare
+   dip bars either side, a flat bench under the trunk of the `supine` start
+   pose); its named anchors (`seat`, `wall`, `bar`, `box`, `bars`, `bench`) become reach, pin, or grip targets. Selected prop surfaces declare
    sampled blocking faces (the wall's surface, the chair's backrest and seat
    edge, the box's near face). A bounded contact pass reduces penetration,
    either by translating the whole figure out along the face normal (a wall-sit

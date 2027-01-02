@@ -72,8 +72,9 @@ export function posecodeFeet(bones: ReadonlyMap<string, Tuple3>, turns: Readonly
  * lowest sole point on the floor. It shows what the conversion itself keeps.
  * This pose never goes into a document.
  */
-export function unclampedFeet(angles: ReadonlyMap<string, Angles>): Feet {
+export function unclampedFeet(angles: ReadonlyMap<string, Angles>, root = new THREE.Quaternion()): Feet {
   const rig = buildMannequin();
+  rig.root.quaternion.copy(root);
   const hinge = angles.get("pelvis")!.x;
   for (const [bone, { x, y, z }] of angles) {
     const [rx, ry, rz] = [bone.startsWith("hip_") ? x - hinge : x, y, z].map(THREE.MathUtils.degToRad);

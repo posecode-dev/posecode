@@ -13,6 +13,10 @@ export interface Clip {
   depth: readonly number[];
   /** Form → poses along the path. These are not output frames. */
   paths: ReadonlyMap<string, readonly Pose[]>;
+  /** True when a flat bench stands under the body. */
+  bench: boolean;
+  /** True when the hands hold a barbell. */
+  bar: boolean;
 }
 
 const MAGIC = "TTF1";
@@ -30,11 +34,16 @@ const headerSchema = z.object({
   fps: z.number().positive().max(240),
   paths: z.record(z.string(), z.string()),
   layout: z.record(z.string(), z.tuple([byteCount, byteCount])),
+  prop: z.string().optional(),
+  pieces: z.array(z.tuple([z.string()]).rest(z.number())).optional(),
 });
 type Header = z.infer<typeof headerSchema>;
 
-/** Header fields of clips with equipment. This check does not support them. */
-const EQUIPMENT = ["prop", "propJoints", "stationary", "pieces", "rigid", "parts"];
+/** The only equipment that this check supports. */
+const BARBELL = "bar-heavy";
+const FLAT_BENCH = "gym-olympic-flat-bench";
+/** Header fields of clips with other equipment. */
+const EQUIPMENT = ["propJoints", "stationary", "rigid", "parts"];
 const UNSUPPORTED = ["timings", "offsets", "overheadSwitch"];
 
 function fail(message: string): never {
@@ -55,6 +64,9 @@ function readHeader(bytes: Uint8Array, start: number): Header {
   const keys = Object.keys(raw as object);
   const equipment = keys.find((key) => EQUIPMENT.includes(key));
   if (equipment) fail(`clips with equipment are not supported ("${equipment}")`);
+  const { prop, pieces = [] } = result.data;
+  const other = [prop === BARBELL ? undefined : prop, ...pieces.map(([name]) => name).filter((name) => name !== FLAT_BENCH)].find(Boolean);
+  if (other) fail(`the equipment "${other}" is not supported`);
   const unsupported = keys.find((key) => UNSUPPORTED.includes(key));
   if (unsupported) fail(`clips with "${unsupported}" are not supported`);
   return result.data;
@@ -105,5 +117,6 @@ export function readClip(bytes: Uint8Array): Clip {
   if (depth.length < 2 || depth.some((value) => value < 0 || value > 1)) fail("the depth must hold places from 0 to 1");
   const paths = new Map(Object.entries(header.paths).map(([form, section]) =>
     [form, toPoses(readFloats(bytes, start, header, section), section)] as const));
-  return { rig: header.rig, fps: header.fps, depth, paths };
+  const bench = (header.pieces ?? []).length > 0;
+  return { rig: header.rig, fps: header.fps, depth, paths, bench, bar: header.prop !== undefined };
 }
