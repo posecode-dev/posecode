@@ -1,5 +1,16 @@
 # posecode-embed
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [1282f67]
+- Updated dependencies [ad5e75b]
+- Updated dependencies [ad5e75b]
+  - posecode-parser@0.10.0
+  - posecode-render@0.10.0
+  - posecode-share@0.10.0
+
 ## 0.9.1
 
 ### Patch Changes
