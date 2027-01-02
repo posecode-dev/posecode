@@ -1,0 +1,138 @@
+/** Runs one form of a clip through the parser and the production solve, and measures every frame. */
+import * as THREE from "three";
+import { probeMovement, type PhasePose } from "posecode-eval";
+import { REST, SOURCE_SIDE, type JointName, type Side } from "./body.js";
+import type { Clip, Pose } from "./clip.js";
+import { toPosecode } from "./document.js";
+import { posecodeFeet, sourceFeet, unclampedFeet, type Feet, type Foot } from "./measure.js";
+import { REST_FRAMES, retarget } from "./retarget.js";
+import { samplePose, toMatrix, toQuaternion } from "./sample.js";
+
+/** `ground-lock` plants the feet. `no-contact` only puts the lowest point on the floor. */
+export const ROUTES = { "ground-lock": true, "no-contact": false } as const;
+export type Route = keyof typeof ROUTES;
+
+const SIDES: readonly Side[] = ["left", "right"];
+const DOWN = new THREE.Vector3(0, -1, 0);
+
+export interface FrameResult {
+  frame: number;
+  source: Feet;
+  /** Diagnosis: the conversion with no limit and no solver. */
+  retargetOnly: Feet;
+  solved: Feet;
+  /** Lowest mesh point, metres. */
+  lowest: number;
+  /** Largest angle in degrees between a source segment and the same solved segment. */
+  segmentError: Record<string, number>;
+  /** Largest move of a joint since the frame before, metres. */
+  jump: { source: number; solved: number };
+  /** Distance of the ankles from their place in the first solved frame, metres. */
+  ankleShift: number;
+}
+
+export interface Clamp { phase: string; joint: string; action: string; requested: number; clamped: number }
+
+export interface FormRun {
+  form: string;
+  route: Route;
+  document: string;
+  errors: number;
+  clamps: Clamp[];
+  frames: FrameResult[];
+}
+
+/** Solved segments that are compared with the source: Posecode bone and source joint. */
+const SEGMENTS: Record<string, (side: Side) => [bone: string, joint: JointName]> = {
+  thigh: (side) => [`hip_${side}`, `thigh${SOURCE_SIDE[side]}`],
+  shin: (side) => [`knee_${side}`, `shin${SOURCE_SIDE[side]}`],
+  upperArm: (side) => [`shoulder_${side}`, `upper${SOURCE_SIDE[side]}`],
+  forearm: (side) => [`elbow_${side}`, `fore0${SOURCE_SIDE[side]}`],
+  trunk: () => ["pelvis", "pelvis"],
+  head: () => ["neck", "head"],
+};
+
+function segmentErrors(pose: Pose, solved: PhasePose): Record<string, number> {
+  return Object.fromEntries(Object.entries(SEGMENTS).map(([name, of]) => [name, Math.max(...SIDES.map((side) => {
+    const [bone, joint] = of(side);
+    const wanted = DOWN.clone().applyQuaternion(toQuaternion(pose.get(joint)!).multiply(REST_FRAMES[joint]));
+    const actual = DOWN.clone().applyQuaternion(new THREE.Quaternion(...solved.boneQuaternions.get(bone)!));
+    return THREE.MathUtils.radToDeg(wanted.angleTo(actual));
+  }))]));
+}
+
+function solvedMove(a: PhasePose, b: PhasePose, bones: Iterable<string>): number {
+  return Math.max(...[...bones].map((bone) => Math.hypot(...a.bones.get(bone)!.map((v, i) => v - b.bones.get(bone)![i]!))));
+}
+
+const SOURCE_POINTS: readonly [joint: string, point: string][] = [
+  ["thigh", "hip"], ["shin", "knee"], ["foot", "ankle"], ["upper", "shoulder"], ["fore0", "elbow"], ["fore2", "wrist"],
+];
+
+function sourceMove(a: Pose, b: Pose): number {
+  return Math.max(...(["L", "R"] as const).flatMap((side) => SOURCE_POINTS.map(([joint, point]) => {
+    const at = (pose: Pose): THREE.Vector3 =>
+      REST[point + side]!.clone().applyMatrix4(toMatrix(pose.get(`${joint}${side}` as JointName)!));
+    return at(a).distanceTo(at(b));
+  })));
+}
+
+export function runForm(clip: Clip, form: string, route: Route): FormRun {
+  const poses = clip.depth.map((_, frame) => samplePose(clip, form, frame));
+  const converted = poses.map(retarget);
+  const keys = converted.map(({ angles }, frame) => ({ time: frame / clip.fps, angles }));
+  const document = toPosecode(`TTF1 ${form}`, keys, { groundLock: ROUTES[route] });
+  const result = probeMovement(document);
+  // Phase i ends at source frame i + 1. Frame 0 is the start pose.
+  const frames = result.phases.map((phase, i): FrameResult => ({
+    frame: i + 1,
+    source: sourceFeet(poses[i + 1]!),
+    retargetOnly: unclampedFeet(converted[i + 1]!.angles),
+    solved: posecodeFeet(phase.bones, phase.boneQuaternions),
+    lowest: phase.meshMinY,
+    segmentError: segmentErrors(poses[i + 1]!, phase),
+    jump: {
+      source: i === 0 ? 0 : sourceMove(poses[i]!, poses[i + 1]!),
+      solved: i === 0 ? 0 : solvedMove(result.phases[i - 1]!, phase, phase.bones.keys()),
+    },
+    ankleShift: solvedMove(result.phases[0]!, phase, ["ankle_left", "ankle_right"]),
+  }));
+  const clamps = result.warnings.map(({ phase, joint, action, requested, clamped }) => ({ phase, joint, action, requested, clamped }));
+  return { form, route, document, errors: result.errors.length, clamps, frames };
+}
+
+/** How much higher the heel is than the toes, on the side where it is most. */
+export const heelLift = (feet: Feet): number => Math.max(...Object.values(feet).map(({ heel, toe }: Foot) => heel - toe));
+
+export interface FormSummary {
+  errors: number;
+  /** `joint action` → frames that were clamped, the largest request, and the limit. */
+  clamps: Record<string, { frames: number; requested: number; clamped: number }>;
+  heelLift: Record<"source" | "retargetOnly" | "solved", number>;
+  segmentErrorDeg: number;
+  floorError: number;
+  jump: { source: number; solved: number };
+  ankleShift: number;
+}
+
+/** The largest value of each measurement over the clip. Metres and degrees. */
+export function summarize({ errors, clamps, frames }: FormRun): FormSummary {
+  const most = (of: (frame: FrameResult) => number): number => Math.max(...frames.map(of));
+  const names = [...new Set(clamps.map(({ joint, action }) => `${joint} ${action}`))];
+  return {
+    errors,
+    clamps: Object.fromEntries(names.map((name) => {
+      const own = clamps.filter(({ joint, action }) => `${joint} ${action}` === name);
+      return [name, { frames: own.length, requested: Math.max(...own.map((c) => c.requested)), clamped: own[0]!.clamped }];
+    })),
+    heelLift: {
+      source: most((f) => heelLift(f.source)),
+      retargetOnly: most((f) => heelLift(f.retargetOnly)),
+      solved: most((f) => heelLift(f.solved)),
+    },
+    segmentErrorDeg: most((f) => Math.max(...Object.values(f.segmentError))),
+    floorError: most((f) => Math.abs(f.lowest)),
+    jump: { source: most((f) => f.jump.source), solved: most((f) => f.jump.solved) },
+    ankleShift: most((f) => f.ankleShift),
+  };
+}

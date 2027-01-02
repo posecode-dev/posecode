@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { readClip } from "./clip.js";
+import { makeClip, rows, turn, type PoseMap } from "./fixtures.js";
+import { runForm, summarize } from "./run.js";
+
+/** A leg bend with the shin tilted forward, and the foot pitched or flat. */
+const bend = (shin: number, foot: number): PoseMap => Object.fromEntries(["L", "R"].flatMap((side) => [
+  [`thigh${side}`, rows(turn(-40))], [`shin${side}`, rows(turn(shin))], [`foot${side}`, rows(turn(foot))],
+]));
+const clipOf = (shin: number, foot: number) =>
+  readClip(makeClip({ depth: [0, 0.25, 0.5, 0.75, 1], paths: { good: [{}, bend(shin, foot)] } }));
+
+describe("runForm", () => {
+  it("keeps a flat foot flat while the ankle stays inside its range", () => {
+    const summary = summarize(runForm(clipOf(8, 0), "good", "ground-lock"));
+    expect(summary.errors).toBe(0);
+    expect(summary.clamps).toEqual({});
+    expect(summary.heelLift.source).toBeLessThan(0.01);
+    expect(summary.heelLift.solved).toBeLessThan(0.01);
+  });
+
+  it("separates a heel that the range of motion lifts from the source and the conversion", () => {
+    const summary = summarize(runForm(clipOf(30, 0), "good", "ground-lock"));
+    expect(summary.clamps["ankle_left dorsiflex"]!.clamped).toBe(15);
+    expect(summary.heelLift.source).toBeLessThan(0.01);
+    expect(summary.heelLift.retargetOnly).toBeLessThan(0.01);
+    expect(summary.heelLift.solved).toBeGreaterThan(0.03);
+  });
+
+  it("shows that ground-lock flattens a lifted heel and a free foot keeps it", () => {
+    const clip = clipOf(8, 12);
+    expect(summarize(runForm(clip, "good", "ground-lock")).heelLift.solved).toBeLessThan(0.01);
+    expect(summarize(runForm(clip, "good", "no-contact")).heelLift.solved).toBeGreaterThan(0.03);
+  });
+
+  it("does not add movement that the source does not have", () => {
+    const summary = summarize(runForm(clipOf(8, 0), "good", "ground-lock"));
+    expect(summary.segmentErrorDeg).toBeLessThan(0.1);
+    expect(summary.floorError).toBeLessThan(0.001);
+    expect(summary.jump.solved).toBeLessThan(2 * summary.jump.source);
+  });
+});
