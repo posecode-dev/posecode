@@ -20,20 +20,20 @@ posecode posture "Superhero Three-Point Landing"
     shoulder_right: extend 24
     shoulder_right: abduct 22
     elbow_right: flex 16
-    ground-lock: foot_right
+    ground-lock: toe_right
     reach: knee_left floor
     reach: fist_left floor
-    cue "Drop over the planted right foot as the left knee and fist descend"
+    cue "Drop onto the ball of the right foot as the left knee and fist descend"
 
   step "Make three-point contact" 0.3s settle:
     neck: extend 25
-    ground-lock: foot_right
+    ground-lock: toe_right
     reach: knee_left floor
     reach: fist_left floor
-    cue "Keep the right foot planted as the left knee and left fist settle onto the floor"
+    cue "Keep the ball of the right foot planted as the left knee and left fist settle onto the floor"
 
   step "Hold the landing" 0.8s linear:
-    ground-lock: foot_right
+    ground-lock: toe_right
     reach: knee_left floor
     reach: fist_left floor
     cue "Hold the three contacts with the free right arm swept behind you"

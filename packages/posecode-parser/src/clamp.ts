@@ -28,6 +28,7 @@ import {
   expandEffector,
   expandJoint,
   flexionSign,
+  footContact,
   isGroundLockEffector,
   isLeft,
 } from "./joints.js";
@@ -90,6 +91,7 @@ export function resolve(ast: AstDoc): ResolveResult {
   for (const step of ast.steps) {
     const phase = resolveStep(step, declaredAnchors, warnings, errors);
     enforceHipHingeLimit(step, phase, semanticState, warnings);
+    releaseLoadedAnkles(step, phase, semanticState, warnings);
     applyPhaseToState(semanticState, phase);
     phases.push(phase);
   }
@@ -195,9 +197,10 @@ function resolveStep(
     }
 
     for (const bone of bones) {
-      const clamped = clampAngle(bone, target.action, target.degrees);
+      const loaded = isLoaded(bone, step.groundLock);
+      const clamped = clampAngle(bone, target.action, target.degrees, loaded);
       if (clamped !== target.degrees) {
-        const limit = romFor(bone, target.action)!;
+        const limit = romFor(bone, target.action, loaded)!;
         warnings.push({
           line: target.line,
           phase: step.name,
@@ -236,6 +239,13 @@ function resolveStep(
       continue;
     }
     groundLock.push(effector);
+  }
+  if (SIDES.some((side) => footContact(groundLock, side) === "toes"
+    && (groundLock.includes("feet") || groundLock.includes(`foot_${side}`)))) {
+    errors.push({
+      line: step.groundLockLine ?? step.line,
+      message: "`ground-lock` names both the whole foot and the toes of one foot; use `feet` for a flat foot or `toes` for a lifted heel",
+    });
   }
 
   // Reach / pin effectors: expand symmetric groups (`hands` → both hands) and
@@ -416,6 +426,44 @@ function contactBoneId(effector: string): string {
     .replace(/^hand_/, "wrist_")
     .replace(/^fist_/, "wrist_")
     .replace(/^foot_/, "ankle_");
+}
+
+const SIDES = ["left", "right"] as const;
+
+/** True for an ankle that carries the body in a phase with these contacts. */
+function isLoaded(bone: string, groundLock: readonly string[]): boolean {
+  return boneType(bone) === "ankle" && footContact(groundLock, isLeft(bone) ? "left" : "right") !== null;
+}
+
+/**
+ * A planted ankle may bend further than a free one. Angles carry forward, so a
+ * foot that leaves the floor must come back inside the free limit.
+ */
+function releaseLoadedAnkles(
+  step: AstStep,
+  phase: Phase,
+  previous: ReadonlyMap<string, EulerDeg>,
+  warnings: Warning[],
+): void {
+  for (const side of SIDES) {
+    const bone = `ankle_${side}`;
+    const carried = -(previous.get(bone)?.x ?? 0);
+    const limit = romFor(bone, "dorsiflex")!;
+    if (carried <= limit.max || isLoaded(bone, step.groundLock)) continue;
+    const target = phase.targets.find((entry) => entry.boneId === bone);
+    if (target?.axes?.includes("x")) continue;
+    if (target) setPhaseAxis(phase, bone, "x", -limit.max);
+    else phase.targets.push({ boneId: bone, euler: { ...ZERO, x: -limit.max }, axes: ["x"] });
+    warnings.push({
+      line: step.line,
+      phase: step.name,
+      joint: bone,
+      action: "dorsiflex",
+      requested: carried,
+      clamped: limit.max,
+      limit,
+    });
+  }
 }
 
 /**

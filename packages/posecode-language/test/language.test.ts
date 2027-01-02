@@ -260,6 +260,13 @@ describe("getHover", () => {
     expect(h?.contents).toContain("144");
   });
 
+  it("names the wider range of a planted ankle on hover", () => {
+    const line = "    ankles: dorsiflex 10";
+    const contents = getHover(line, 0, line.indexOf("dorsiflex") + 1)?.contents;
+    expect(contents).toContain("0–15°");
+    expect(contents).toContain("35°");
+  });
+
   it("shows the bone expansion when hovering a joint group", () => {
     const line = "    knees: flex 90";
     const h = getHover(line, 0, line.indexOf("knees") + 1);

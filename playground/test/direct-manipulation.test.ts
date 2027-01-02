@@ -46,6 +46,19 @@ describe("direct angle manipulation", () => {
     expect(angleRangeFor("ankles", "flex")).toBeNull();
   });
 
+  it("gives a planted ankle its wider range", () => {
+    const maxFor = (joint: string, contact: string): number | undefined => {
+      const step = ['posecode exercise "A"', "  rig humanoid", '  step "Down" 1s:', `    ${joint}: dorsiflex 10`, contact, "", '  step "Up" 1s:', "    ground-lock: feet"];
+      const target = findAngleTargets(step.join("\n"))[0]!;
+      return angleRangeFor(target.joint, target.action, target.groundLock)?.max;
+    };
+    expect(maxFor("ankles", "    ground-lock: feet")).toBe(35);
+    expect(maxFor("ankles", "    ground-lock: left toe, right foot  # heel up")).toBe(35);
+    expect(maxFor("ankle_left", "    ground-lock: foot_left")).toBe(35);
+    expect(maxFor("ankles", "    ground-lock: foot_left")).toBe(15);
+    expect(maxFor("ankles", "    knees: flex 10")).toBe(15);
+  });
+
   it("clamps spinner edits and keeps useful decimal precision", () => {
     const range = { min: 0, max: 154 };
     expect(normalizeAngle(80.04, range)).toBe("80");

@@ -6,6 +6,7 @@
  */
 
 import type { PhasePose, ProbeResult } from "./probe.js";
+import { footContact } from "posecode-parser";
 import { REACH_TOLERANCE } from "posecode-render";
 import {
   balanceOverflow,
@@ -82,6 +83,9 @@ function floorSupportEffectors(pose: PhasePose): Set<string> {
   const add = (effector: string): void => {
     const groups: Readonly<Record<string, readonly string[]>> = {
       feet: ["foot_left", "foot_right"],
+      toes: ["foot_left", "foot_right"],
+      toe_left: ["foot_left"],
+      toe_right: ["foot_right"],
       hands: ["hand_left", "hand_right"],
       fists: ["fist_left", "fist_right"],
       knees: ["knee_left", "knee_right"],
@@ -103,7 +107,7 @@ function footSupportKind(
     (pin.effector === "feet" || pin.effector === `foot_${side}`) && pin.anchor === "floor")) {
     return "pin";
   }
-  if (pose.groundLock.includes("feet") || pose.groundLock.includes(`foot_${side}`)) {
+  if (footContact(pose.groundLock, side) !== null) {
     return "ground-lock";
   }
   return null;

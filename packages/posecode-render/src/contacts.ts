@@ -1,6 +1,6 @@
 /** Semantic contact-orientation helpers shared by viewer and eval. */
 import * as THREE from "three";
-import { eulerRomFor, type PinTarget, type ReachTarget } from "posecode-parser";
+import { eulerRomFor, footContact, type PinTarget, type ReachTarget } from "posecode-parser";
 import { readTrunkEuler, writeTrunkEuler } from "./scapula.js";
 import { FINGERS, type FingerShare } from "./grip-curl.js";
 import type { Mannequin } from "./mannequin.js";
@@ -26,7 +26,9 @@ export const PALM_LOCAL_NORMAL = [0, 0, 1] as const;
 export const FIST_LOCAL_NORMAL = [0, -1, 0] as const;
 
 function strictClampToRom(node: THREE.Object3D, boneId: string): boolean {
-  const rom = eulerRomFor(boneId);
+  // The parser has already held a free ankle to the free limit. An ankle that
+  // leaves the floor comes back to it over the phase, so a hard stop here would jump.
+  const rom = eulerRomFor(boneId, true);
   if (!rom) return false;
   CONTACT_EULER.setFromQuaternion(node.quaternion, "XYZ");
   const x = THREE.MathUtils.clamp(CONTACT_EULER.x, rom.x.min * DEG, rom.x.max * DEG);
@@ -280,6 +282,9 @@ export function floorContactHeight(m: Mannequin, effectorName: string): number |
   return Number.isFinite(minY) ? minY : null;
 }
 
+/** How far each ground-locked foot is held flat: 1 on the sole, 0 on the toes. */
+export type SoleWeights = Readonly<Record<BodySide, number>>;
+
 export interface FootContactMeasurement {
   side: BodySide;
   /** Lowest heel-edge point of the visible sole above the world floor (metres). */
@@ -310,6 +315,7 @@ export interface FootContactMeasurement {
 export function measureFootContact(
   m: Mannequin,
   side: BodySide,
+  loaded = false,
 ): FootContactMeasurement | null {
   const ankle = m.bones.get(`ankle_${side}`);
   const sole = m.contactSurfaces[`foot_${side}`]?.[0] as THREE.Mesh | undefined;
@@ -340,7 +346,7 @@ export function measureFootContact(
   const soleAngleDeg = Math.acos(THREE.MathUtils.clamp(normal.dot(new THREE.Vector3(0, 1, 0)), -1, 1)) / DEG;
   TMP_EULER.setFromQuaternion(ankle.quaternion, "XYZ");
   const plantarflexDeg = TMP_EULER.x / DEG;
-  const ankleRom = eulerRomFor(`ankle_${side}`);
+  const ankleRom = eulerRomFor(`ankle_${side}`, loaded);
   return {
     side,
     heelHeight: Math.min(...heel.map((point) => point.y)),
@@ -355,6 +361,17 @@ export function measureFootContact(
       : false,
     plantigrade: TMP_EULER.x <= PLANTARFLEX_SKIP + 1e-6,
   };
+}
+
+/**
+ * Places of the toe edges, keyed `toe_left` / `toe_right`. Ground-lock holds a
+ * foot that stands on its toes there, because its ankle moves as the heel lifts.
+ */
+export function toeAnchors(m: Mannequin): Map<string, THREE.Vector3> {
+  return new Map(FOOT_SIDES.flatMap((side) => {
+    const foot = measureFootContact(m, side);
+    return foot ? [[`toe_${side}`, new THREE.Vector3(...foot.toeCenter)] as const] : [];
+  }));
 }
 
 function jointSurfaceDrop(
@@ -405,14 +422,21 @@ const TMP_EULER = new THREE.Euler();
  * The plantigrade analogue of `alignFloorPalms` for feet: it fixes the
  * squat/lunge "balancing on the toes" artifact that ground-lock alone leaves,
  * where a leg-induced foot tilt makes the ball the lowest mesh point.
+ *
+ * A foot under `toes` keeps its authored tilt. `soleWeights` (from the timeline)
+ * fades the levelling while a foot changes between the two contacts.
  */
-export function levelPlantedFeet(m: Mannequin, activeGroundLock: readonly string[]): void {
-  const plantedSides = FOOT_SIDES.filter((side) =>
-    activeGroundLock.includes("feet") || activeGroundLock.includes(`foot_${side}`),
-  );
-  if (plantedSides.length === 0) return;
+export function levelPlantedFeet(
+  m: Mannequin,
+  activeGroundLock: readonly string[],
+  soleWeights?: SoleWeights,
+): void {
   let changed = false;
-  for (const side of plantedSides) {
+  for (const side of FOOT_SIDES) {
+    const contact = footContact(activeGroundLock, side);
+    if (!contact) continue;
+    const soleWeight = soleWeights?.[side] ?? (contact === "sole" ? 1 : 0);
+    if (soleWeight <= 0) continue;
     const ankle = m.bones.get(`ankle_${side}`);
     if (!ankle?.parent) continue;
     // Tiptoe opt-out: an ankle authored into plantarflexion (local +X) is a
@@ -429,7 +453,11 @@ export function levelPlantedFeet(m: Mannequin, activeGroundLock: readonly string
     // sole is on the floor, fading out as a swing foot lifts past PLANT_FADE.
     const box = new THREE.Box3().setFromObject(ankle);
     const y = Number.isFinite(box.min.y) ? box.min.y : 0;
-    const weight = THREE.MathUtils.clamp((PLANT_FADE - y) / PLANT_FADE, 0, 1);
+    // While the contact changes, a foot near the tiptoe opt-out is levelled less,
+    // so it does not snap flat as its ankle crosses that angle.
+    const tiptoe = THREE.MathUtils.clamp(authoredX / PLANTARFLEX_SKIP, 0, 1);
+    const fade = soleWeight * (1 - tiptoe) ** (1 - soleWeight);
+    const weight = fade * THREE.MathUtils.clamp((PLANT_FADE - y) / PLANT_FADE, 0, 1);
     if (weight <= 1e-3) continue;
     // Minimal rotation aligning the sole normal to world-down (preserves yaw).
     const world = ankle.getWorldQuaternion(new THREE.Quaternion());

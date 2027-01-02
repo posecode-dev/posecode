@@ -41,6 +41,7 @@ import {
 } from "./clips.js";
 import { createLatestResourceLoader } from "./latest-resource-loader.js";
 import { depenetrate } from "./depenetrate.js";
+import { solvePlants, type Anchors } from "./plants.js";
 import {
   measureConstraintDiagnostics,
   type ConstraintDiagnostic,
@@ -55,6 +56,7 @@ import {
   formFists,
   isDipBarGrip,
   levelPlantedFeet,
+  toeAnchors,
   needsSupportRefinement,
   prepareGripFrames,
   wrapGrip,
@@ -522,6 +524,8 @@ export function createViewer(
     | { kind: "landmark"; boneId: string };
   let reachResidualTargets: Array<ReachResidualTarget | null> = [];
   let groundTargets = new Map<string, THREE.Vector3>();
+  /** Ground targets per phase: a foot can land in a new place. */
+  let plants: readonly Anchors[] = [];
   const segmentStartEffectors: Map<string, THREE.Vector3>[] = [];
   // World-space anchor points contributed by scene props (chair seat, bar grip,
   // wall surface). Populated when a doc declares props; empty otherwise.
@@ -600,19 +604,24 @@ export function createViewer(
         if (node) groundTargets.set(id, node.getWorldPosition(new THREE.Vector3()));
       }
     }
+    for (const [id, point] of toeAnchors(mannequin)) groundTargets.set(id, point);
   }
 
   // Reused scratch for the per-frame facing rotation (yaw about world Y).
   const WORLD_Y = new THREE.Vector3(0, 1, 0);
   const YAW_Q = new THREE.Quaternion();
 
-  // Per-frame ground anchors: the captured load-time effector positions,
+  // Per-frame ground anchors: the effector positions that the phase holds,
   // carried along by the phase's yaw/travel so horizontal foot planting
   // composes with choreography instead of fighting it. Values are mutated in
   // place each frame; the map is rebuilt on load (captureGroundTargets).
   const frameAnchorMap = new Map<string, THREE.Vector3>();
-  function frameAnchors(rootYaw: number, rootOffset: { x: number; z: number }): Map<string, THREE.Vector3> {
-    for (const [id, captured] of groundTargets) {
+  function frameAnchors({ phaseIndex, rootYaw, rootOffset }: {
+    phaseIndex: number;
+    rootYaw: number;
+    rootOffset: { x: number; z: number };
+  }): Map<string, THREE.Vector3> {
+    for (const [id, captured] of plants[phaseIndex] ?? groundTargets) {
       let v = frameAnchorMap.get(id);
       if (!v) {
         v = new THREE.Vector3();
@@ -895,7 +904,7 @@ export function createViewer(
       // Self-collision: nudge limbs out of the body BEFORE contact solving so
       // ground-lock and pins see the corrected pose (same order as load()).
       depenetrate(mannequin);
-      applyGroundLockTo(mannequin, info.groundLock, frameAnchors(info.rootYaw, info.rootOffset));
+      applyGroundLockTo(mannequin, info.groundLock, frameAnchors(info), info.soleWeights, info.landing);
       applyPins(info.pins);
       applyGrips(info.grips);
       // Props are solid: after the root solvers place the body, push it back
@@ -919,7 +928,7 @@ export function createViewer(
       // Plantigrade correction: keep planted soles flat to the floor so grounded
       // lower-body poses (squat, lunge, deadlift) don't balance on the toes.
       // Runs before the floor clamp so the leveled sole is what rests on y=0.
-      levelPlantedFeet(mannequin, info.groundLock);
+      levelPlantedFeet(mannequin, info.groundLock, info.soleWeights);
       // L4.2 aliveness: contralateral arm swing during locomotion (free arms only).
       swingArms(mannequin, authoredShoulders, constrainedHandSides);
       // L4.3 aliveness: turn the head toward the active contact (bar / floor reach).
@@ -937,7 +946,9 @@ export function createViewer(
           applyGroundLockTo(
             mannequin,
             info.groundLock,
-            frameAnchors(info.rootYaw, info.rootOffset),
+            frameAnchors(info),
+            info.soleWeights,
+            info.landing,
           );
           applyReaches(info.reaches);
           alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock, authoredFingers);
@@ -1172,6 +1183,7 @@ export function createViewer(
       captureGroundTargets();
       baseRootPos.copy(mannequin.root.position);
       baseRootQuat.copy(mannequin.root.quaternion);
+      plants = solvePlants(mannequin, timeline, ir.phases, groundTargets);
       floorGuide?.setOrigin(baseRootPos.x, baseRootPos.z);
       floorGuide?.updateRoot({ x: 0, z: 0 }, 0);
 
@@ -1454,8 +1466,8 @@ function contactBoneIds(info: {
 }): string[] {
   const ids = new Set<string>();
   const addEffector = (effector: string): void => {
-    if (effector === "feet" || effector === "foot_left") ids.add("ankle_left");
-    if (effector === "feet" || effector === "foot_right") ids.add("ankle_right");
+    if (effector === "feet" || effector === "foot_left" || effector === "toes" || effector === "toe_left") ids.add("ankle_left");
+    if (effector === "feet" || effector === "foot_right" || effector === "toes" || effector === "toe_right") ids.add("ankle_right");
     if (effector === "hands" || effector === "hand_left") ids.add("wrist_left");
     if (effector === "hands" || effector === "hand_right") ids.add("wrist_right");
     if (effector === "fists" || effector === "fist_left") ids.add("wrist_left");
@@ -1605,6 +1617,7 @@ export {
 } from "./groundlock.js";
 export type { Mannequin, Proportions, CollisionRadii } from "./mannequin.js";
 export { buildTimeline } from "./timeline.js";
+export { solvePlants, type Anchors } from "./plants.js";
 export {
   FLOOR_GRID_STEP_METRES,
   FLOOR_SCALE_BAR_METRES,
@@ -1670,6 +1683,7 @@ export {
   enforceContactRom,
   formFists,
   levelPlantedFeet,
+  toeAnchors,
   needsSupportRefinement,
   relaxHands,
   swingArms,

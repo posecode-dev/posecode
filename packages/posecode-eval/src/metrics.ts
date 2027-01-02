@@ -3,6 +3,7 @@
  * invariant checks are written in. All angles in degrees, distances in metres.
  */
 
+import { footContact } from "posecode-parser";
 import type { PhasePose, ProbeResult, Quat, Vec3 } from "./probe.js";
 
 const RAD2DEG = 180 / Math.PI;
@@ -186,9 +187,9 @@ export function centerOfMass(pose: PhasePose): Vec3 {
 function supportBoneIds(pose: PhasePose): string[] {
   const ids = new Set<string>();
   const addGroup = (name: string) => {
-    if (name === "feet") { ids.add("ankle_left"); ids.add("ankle_right"); }
-    if (name === "foot_left") ids.add("ankle_left");
-    if (name === "foot_right") ids.add("ankle_right");
+    if (name === "feet" || name === "toes") { ids.add("ankle_left"); ids.add("ankle_right"); }
+    if (name === "foot_left" || name === "toe_left") ids.add("ankle_left");
+    if (name === "foot_right" || name === "toe_right") ids.add("ankle_right");
     if (name === "hands") { ids.add("wrist_left"); ids.add("wrist_right"); }
     if (name === "hand_left") ids.add("wrist_left");
     if (name === "hand_right") ids.add("wrist_right");
@@ -365,18 +366,26 @@ export function phaseMaxLandmarkSpeed(previous: PhasePose | null, pose: PhasePos
   return max;
 }
 
-export function footSkateDistance(previous: PhasePose, pose: PhasePose, side: "left" | "right"): number {
-  const id = `ankle_${side}`;
-  // Authored travel AND the solid-prop contact push both translate the whole
-  // body deliberately, feet included; skate is what's left after removing them.
-  const local = (p: Vec3, phase: PhasePose): readonly [number, number] => {
+/**
+ * The point of a planted foot that must stay still between two phases, without
+ * authored travel, yaw, and prop contact push: those move the whole body, feet
+ * included. It is the ankle, or the toes when either phase stands on them: the
+ * ankle swings around the toes while the heel moves.
+ */
+function supportPoints(previous: PhasePose, pose: PhasePose, side: "left" | "right"): readonly (readonly [number, number])[] {
+  const onToes = [previous, pose].some((phase) => footContact(phase.groundLock, side) === "toes");
+  return [previous, pose].map((phase) => {
+    const p = onToes ? phase.toeEdges[side] : bone(phase, `ankle_${side}`);
     const x = p[0] - phase.rootOffset[0] - phase.propPush[0];
     const z = p[2] - phase.rootOffset[2] - phase.propPush[2];
     const c = Math.cos(-phase.rootYaw), s = Math.sin(-phase.rootYaw);
-    return [x * c - z * s, x * s + z * c];
-  };
-  const a = local(bone(previous, id), previous), b = local(bone(pose, id), pose);
-  return Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [x * c - z * s, x * s + z * c] as const;
+  });
+}
+
+export function footSkateDistance(previous: PhasePose, pose: PhasePose, side: "left" | "right"): number {
+  const [a, b] = supportPoints(previous, pose, side);
+  return Math.hypot(b![0] - a![0], b![1] - a![1]);
 }
 
 /** World-space X/Z drift for a support whose anchor is fixed in the scene. */
@@ -393,24 +402,15 @@ export function footWorldSkateDistance(
 /** Drift of the planted foot-pair center, ignoring intentional stance-width changes. */
 export function feetCenterSkateDistance(previous: PhasePose, pose: PhasePose): number {
   const delta = (side: "left" | "right") => {
-    const id = `ankle_${side}`;
-    const a = bone(previous, id), b = bone(pose, id);
-    const unyaw = (p: Vec3, phase: PhasePose) => {
-      const x = p[0] - phase.rootOffset[0] - phase.propPush[0];
-      const z = p[2] - phase.rootOffset[2] - phase.propPush[2];
-      const c = Math.cos(-phase.rootYaw), s = Math.sin(-phase.rootYaw);
-      return [x * c - z * s, x * s + z * c] as const;
-    };
-    const aa = unyaw(a, previous), bb = unyaw(b, pose);
-    return [bb[0] - aa[0], bb[1] - aa[1]] as const;
+    const [a, b] = supportPoints(previous, pose, side);
+    return [b![0] - a![0], b![1] - a![1]] as const;
   };
   const l = delta("left"), r = delta("right");
   return Math.hypot((l[0] + r[0]) / 2, (l[1] + r[1]) / 2);
 }
 
 export function footIsSupported(pose: PhasePose, side: "left" | "right"): boolean {
-  return pose.groundLock.includes("feet")
-    || pose.groundLock.includes(`foot_${side}`)
+  return footContact(pose.groundLock, side) !== null
     || pose.pins.some((p) =>
       (p.effector === "feet" || p.effector === `foot_${side}`) && p.anchor === "floor");
 }

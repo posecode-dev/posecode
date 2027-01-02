@@ -134,6 +134,16 @@ const ROM: Record<string, ActionLimits> = {
   },
 };
 
+/**
+ * Limits that replace the ones above while the joint carries the body.
+ *
+ * The free ankle limit is an unloaded value. Body weight takes a planted ankle
+ * further: see spec/SPEC.md §4 for the sources.
+ */
+const LOADED_ROM: Record<string, ActionLimits> = {
+  ankle: { dorsiflex: { min: 0, max: 35 } },
+};
+
 import {
   ACTION_NAMES,
   actionAxis,
@@ -144,11 +154,18 @@ import {
 } from "./joints.js";
 import type { Axis } from "./types.js";
 
-/** Look up the ROM limit for a bone + action, or null if undefined. */
-export function romFor(boneId: string, action: string): RomLimit | null {
+/** Every limit of a joint type. `loaded`: the joint carries the body. */
+function limitsFor(boneId: string, loaded: boolean): ActionLimits | undefined {
   const limits = ROM[boneType(boneId)];
-  if (!limits) return null;
-  return limits[action] ?? null;
+  return limits && loaded ? { ...limits, ...LOADED_ROM[boneType(boneId)] } : limits;
+}
+
+/**
+ * Look up the ROM limit for a bone + action, or null if undefined. `loaded` is
+ * for a foot under `ground-lock`, which has a wider dorsiflexion limit.
+ */
+export function romFor(boneId: string, action: string, loaded = false): RomLimit | null {
+  return limitsFor(boneId, loaded)?.[action] ?? null;
 }
 
 /** True when an anatomical action is defined for this concrete bone. */
@@ -194,8 +211,8 @@ export type EulerRom = Record<Axis, RomLimit>;
  *
  * Returns null for bones without ROM data (e.g. `head`).
  */
-export function eulerRomFor(boneId: string): EulerRom | null {
-  const limits = ROM[boneType(boneId)];
+export function eulerRomFor(boneId: string, loaded = false): EulerRom | null {
+  const limits = limitsFor(boneId, loaded);
   if (!limits) return null;
 
   const box: EulerRom = {
@@ -222,8 +239,8 @@ export function eulerRomFor(boneId: string): EulerRom | null {
  * Clamp a requested angle (degrees) into its ROM. Returns the clamped value;
  * if there is no ROM entry, returns the request unchanged.
  */
-export function clampAngle(boneId: string, action: string, degrees: number): number {
-  const rom = romFor(boneId, action);
+export function clampAngle(boneId: string, action: string, degrees: number, loaded = false): number {
+  const rom = romFor(boneId, action, loaded);
   if (!rom) return degrees;
   return Math.min(rom.max, Math.max(rom.min, degrees));
 }

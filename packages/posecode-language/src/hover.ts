@@ -56,10 +56,12 @@ export function getHover(
     const bone = jointMatch ? expandJoint(jointMatch[1]!)[0] : undefined;
     if (bone && token !== "hold") {
       const rom = romFor(bone, token);
-      if (rom) {
+      const planted = romFor(bone, token, true);
+      if (rom && planted) {
+        const wider = planted.max > rom.max ? ` (up to **${planted.max}°** under \`ground-lock\`)` : "";
         const detail = KEYWORD_DOCS[token];
         return md(
-          `**${boneType(bone)} · ${token}**: configured range **${rom.min}–${rom.max}°**. Angles beyond this are clamped with a diagnostic.${detail ? ` ${detail}` : ""}`,
+          `**${boneType(bone)} · ${token}**: configured range **${rom.min}–${rom.max}°**${wider}. Angles beyond this are clamped with a diagnostic.${detail ? ` ${detail}` : ""}`,
         );
       }
     }

@@ -11,25 +11,36 @@ const examplesDir = resolve(
 const load = (name: string): string =>
   readFileSync(resolve(examplesDir, `${name}.posecode`), "utf8");
 
-describe("ground-contact invariants and ROM conflict reporting", () => {
-  it("reproduces the demi-plié heel lift under conservative ROM and flags explicit grounding-rom-conflict", () => {
-    const plie = probeMovement(load("demi-plie"));
+/** Shins 45° forward: past the 35° that a loaded ankle allows, so the heels must lift. */
+const OVER_LEANED = `posecode exercise "Over-leaned squat"
+  rig humanoid
+  pose start = standing
+  step "Descend" 1s settle:
+    hips: flex 70
+    knees: flex 115
+    pelvis: hinge 35
+    ground-lock: feet
+  repeat 1
+`;
 
-    // The demi-plié knee flexion (55°) exceeds 15° ankle dorsiflexion geometry,
-    // so the heel must lift (> 20mm) and MUST NOT fail silently.
-    expect(plie.diagnostics.feet.left.maxHeelHeightMeters).toBeGreaterThan(0.02);
-    expect(plie.diagnostics.feet.right.maxHeelHeightMeters).toBeGreaterThan(0.02);
+describe("ground-contact invariants and ROM conflict reporting", () => {
+  it("flags an explicit grounding-rom-conflict when the shins lean past the loaded ankle limit", () => {
+    const leaned = probeMovement(OVER_LEANED);
+
+    // The heel must lift (> 20mm) and MUST NOT fail silently.
+    expect(leaned.diagnostics.feet.left.maxHeelHeightMeters).toBeGreaterThan(0.02);
+    expect(leaned.diagnostics.feet.right.maxHeelHeightMeters).toBeGreaterThan(0.02);
 
     // Explicit diagnostic generated
-    const romConflict = plie.diagnostics.warnings.find(
-      (w) => w.kind === "grounding-rom-conflict" && w.phaseName === "Plié",
+    const romConflict = leaned.diagnostics.warnings.find(
+      (w) => w.kind === "grounding-rom-conflict" && w.phaseName === "Descend",
     );
     expect(romConflict).toBeDefined();
     expect(romConflict?.detail).toMatch(/dorsiflexion limit/);
   });
 
-  it("verifies that general movements (deadlift, squat) keep conservative ROM and pass plantigrade invariants", () => {
-    for (const name of ["deadlift", "squat"]) {
+  it("verifies that general movements (deadlift, squat, demi-plié) pass plantigrade invariants", () => {
+    for (const name of ["deadlift", "squat", "demi-plie"]) {
       const probe = probeMovement(load(name));
 
       // Invariant 1: Heel height stays strictly within 5mm floor tolerance

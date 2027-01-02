@@ -60,6 +60,8 @@ export {
   expandJoint,
   expandEffector,
   isGroundLockEffector,
+  footContact,
+  type FootContact,
   actionAxis,
   boneType,
 } from "./joints.js";

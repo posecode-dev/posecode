@@ -53,7 +53,7 @@ Rules:
   - `pelvis`: `hinge` (bend forward at the hips with a flat back)
   - `spine`, `neck`, `head`: `flex` `extend` `abduct` `adduct` `twist-left` `twist-right`
   - `chest`: `flex` `extend` `twist-left` `twist-right`
-- Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
+- Contacts do not carry over, so repeat them in every step that needs them. `ground-lock: feet` keeps planted supports still (also `foot_left`, `foot_right`, `hands`, `forearms`, `back`; `toes`, `toe_left`, `toe_right` for heels that are up on purpose). `reach: hand_left ankle_left` moves a limb to a body part, `floor`, or a prop.
 - Props go before `pose start`: `prop chair`, `prop wall`, `prop bar`, `prop box`, `prop dip-bars`.
 - `cue` is display text only. It never moves the figure.
 - Not supported: jumps with free flight, two people, arbitrary equipment, facial expression, exact sign language. Say so instead of faking it.
@@ -396,7 +396,9 @@ of that joint. The compatibility parser still reads older axial
 ### Contacts, effectors, targets, and anchors
 
 - `ground-lock` accepts `hands | hand_left | hand_right | forearms |
-  elbow_left | elbow_right | feet | foot_left | foot_right | back`.
+  elbow_left | elbow_right | feet | foot_left | foot_right | toes | toe_left |
+  toe_right | back`. Use `toes` when the heels are up on purpose; never name
+  `feet` and `toes` for the same foot.
 - `reach` accepts grouped effectors `hands | fists | forearms | knees | feet`
   and side-specific `hand_* | fist_* | elbow_* | knee_* | foot_*`.
 - `pin` accepts the same effectors plus `pelvis`.
@@ -447,7 +449,8 @@ two elbow bones when authoring palm roll. Plural names move both sides symmetric
   squeeze them back toward the spine (`scapulae` only, up to 20°)
 - `elevate` / `depress`: shrug the shoulder blades up (to 30°) / draw them down
   (to 10°). A blade carries the shoulder but never swings the arm.
-- `dorsiflex` / `plantarflex`: ankle up / down
+- `dorsiflex` / `plantarflex`: ankle up / down. Dorsiflexion stops at 15° for a
+  free foot and at 35° for a foot under `ground-lock`.
 - `hinge`: **hip hinge** (on `pelvis` only): tip the torso forward over the
   hips with a flat back, legs staying planted. Use this, not spinal `flex`,
   for a deadlift, bent-over row, good-morning, or a bow.
@@ -476,7 +479,9 @@ warning as permission to invent a pairing.
    single-leg work; `ground-lock: feet` is for two genuinely planted feet.
    Ground contacts are a closed vocabulary: use `ground-lock: hands, feet` in a
    high plank, `ground-lock: forearms, feet` in a forearm plank, and
-   `ground-lock: back` for supine floor work. Do not invent contact names.
+   `ground-lock: back` for supine floor work. `feet` keeps the soles flat; for a
+   lifted heel under load, use `toes` and author the ankle angle. To step a foot
+   to a new place, lock only the other foot while it moves, then lock both. Do not invent contact names.
 6. Use `ground-lock` only for floor supports already meant to stay planted.
    Use `reach` to move a limb to a target, `pin` when a single contact must move
    the whole body, and `grip` for a bar or rails. Never combine `ground-lock`,
@@ -872,9 +877,9 @@ timingMode = "flow" | "settle" | "drive" | "snap" | "linear" ;
 child      = jointTarget | groundLock | reach | pin | grip | turn | travel | cue ;
 jointTarget= joint ":" action [ NUMBER ] ;
 groundLock = "ground-lock" ":" floorContact { "," floorContact } ;
-floorContact = "hands" | "forearms" | "feet" | "back"
-             | ( "hand" | "elbow" | "foot" ) "_" ( "left" | "right" )
-             | ( "left" | "right" ) ( "hand" | "forearm" | "elbow" | "foot" ) ;
+floorContact = "hands" | "forearms" | "feet" | "toes" | "back"
+             | ( "hand" | "elbow" | "foot" | "toe" ) "_" ( "left" | "right" )
+             | ( "left" | "right" ) ( "hand" | "forearm" | "elbow" | "foot" | "toe" ) ;
 reach      = "reach" ":" effector target ;             (* effector → world target via ROM-constrained IK *)
 pin        = "pin" ":" effector anchor ;               (* move the BODY to one primary contact *)
 grip       = "grip" ":" handEffector gripAnchor ;      (* hand contact on a bar or rails *)
@@ -942,9 +947,11 @@ viewer may show it alongside the current phase, but it does not alter joint
 targets, contacts, timing, range validation, or rendering solves. A cue should
 describe only motion that the phase's executable directives actually encode.
 
-Ground locks accept the groups `hands`, `forearms`, and `feet`, the axial
+Ground locks accept the groups `hands`, `forearms`, `feet`, and `toes`, the axial
 surface contact `back`, plus the single-side forms `hand_left|hand_right`,
-`elbow_left|elbow_right`, and `foot_left|foot_right`. Human-readable `left foot`,
+`elbow_left|elbow_right`, `foot_left|foot_right`, and `toe_left|toe_right`.
+`feet` is whole-foot contact; `toes` is a foot that stands on its toes with the
+heel up. One foot cannot have both in one phase. Human-readable `left foot`,
 `right foot`, `left hand`, and related forms normalize to the canonical
 side-specific names.
 
@@ -1067,7 +1074,7 @@ safety guarantee. Selected ceilings (degrees):
 | elbow | 154 | 10 | n/a | supinate 92 / pronate 84 |
 | hip | 135 | 20 | 45 | n/a |
 | knee | 144 | 5 | n/a | n/a |
-| ankle | n/a | n/a | n/a | dorsiflex 15 / plantarflex 50 |
+| ankle | n/a | n/a | n/a | dorsiflex 15, or 35 while planted / plantarflex 50 |
 | pelvis | n/a | n/a | n/a | hinge 120 |
 | finger | 100 | 20 | n/a | n/a |
 | thumb | 80 | 20 | 50 | adduct 30 |
@@ -1076,6 +1083,15 @@ safety guarantee. Selected ceilings (degrees):
 
 **Note:** These are general literature values, not medical advice. Consult a
 qualified professional for physiotherapy or exercise prescription.
+
+**Planted ankles:** 15° is a limit for a free ankle. Body weight takes an ankle
+further, so a foot under `ground-lock` (`feet`, `toes`, or a side form) may use up
+to 35° of dorsiflexion. Published values vary: a squat needed 38.5 ± 5.9° on average
+(Hemmerich et al. 2006, cited in
+[Kim et al. 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4415844/)), and the largest
+ankle-foot dorsiflexion in a weight-bearing lunge was 8–52° over 400 healthy adults
+([Chan et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30321953/)). A foot that leaves the floor
+returns to the free limit, with a warning when a carried angle has to change.
 
 **Shoulder blades:** the `scapula` limits are rotations of the clavicle at the
 breastbone, not the tilt or upward rotation of the blade itself. Published
@@ -1133,6 +1149,16 @@ A `step` phase MUST NOT declare more than one `pin`. Because each `pin` computes
     hips: flex 70
     knees: flex 80
     ground-lock: feet
+  ```
+- **Valid (heels up on purpose):** `feet` turns the ankles to keep the soles flat.
+  `toes` keeps the authored ankle angle, and holds the toe edge in place while the
+  heel is up. Author the ankle: the heel lift is the shin lean minus the dorsiflexion.
+  ```posecode
+  step "Squat with heels up" 1.5s settle:
+    hips: flex 70
+    knees: flex 90
+    ankles: dorsiflex 5
+    ground-lock: toes
   ```
 - **Invalid / Conflicting:**
   Declaring an unsupported contact name or pairing `ground-lock` with a conflicting `pin`:
@@ -1213,9 +1239,16 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    (a bounding-box drop), which grounds standing, plank, and the lying/seated
    poses alike.
 3. **Ground-lock**: contacts listed in `ground-lock` (`hands`, `forearms`,
-   `feet`, or the per-side aliases `hand_left|hand_right`,
-   `elbow_left|elbow_right`, `foot_left|foot_right`) stay planted while the body
-   moves. `back` holds the pelvis-to-ribcage surface on the floor for supine
+   `feet`, `toes`, or the per-side aliases `hand_left|hand_right`,
+   `elbow_left|elbow_right`, `foot_left|foot_right`, `toe_left|toe_right`) stay
+   planted while the body moves. A foot under `feet` is levelled onto its sole as
+   far as the loaded ankle limit allows. A foot under `toes` is not levelled, and
+   the change between the two fades over the phase. Each foot holds its place from
+   the start of the clip. A foot that takes the floor while the other foot stays
+   locked through both phases (a lunge, a step) holds the place where the pose puts
+   it beside that foot instead, and keeps it until it is released. It starts to
+   hold the body when that phase ends. The loop starts again from the first
+   places, so end a looping clip with the feet back there. `back` holds the pelvis-to-ribcage surface on the floor for supine
    work such as dead bugs. Unsupported contact names are line-anchored
    validation errors.
 4. **Reach-IK**: a `reach:` line drives an effector (`hand_*`, `fist_*`,

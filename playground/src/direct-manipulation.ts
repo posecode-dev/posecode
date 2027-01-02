@@ -2,6 +2,7 @@ import {
   ACTION_NAMES,
   JOINT_NAMES,
   expandJoint,
+  footContact,
   romFor,
 } from "posecode-parser";
 
@@ -20,6 +21,8 @@ export interface AngleTarget {
   jointTo: number;
   angleFrom: number;
   angleTo: number;
+  /** Floor contacts of the step: a planted ankle has a wider range. */
+  groundLock: readonly string[];
 }
 
 export interface AngleRange {
@@ -43,12 +46,28 @@ interface PreviewSegment {
 const JOINT_TARGET =
   /^(\s*)([A-Za-z][\w-]*)(\s*:\s*)([A-Za-z][\w-]*)(\s+)(-?(?:\d+(?:\.\d*)?|\.\d+))(?=\s*(?:(?:#|\/\/).*)?$)/;
 
+const STEP_LINE = /^\s*step\b/;
+const GROUND_LOCK_LINE = /^\s*ground-lock\s*:([^#]*)/;
+
+/** The `ground-lock` names of the step around each source line. */
+function contactsByLine(lines: readonly string[]): (readonly string[])[] {
+  const stepOf = lines.reduce<number[]>((steps, line) =>
+    [...steps, (steps.at(-1) ?? 0) + (STEP_LINE.test(line) ? 1 : 0)], []);
+  const contacts = new Map(lines.flatMap((line, i) => {
+    const names = GROUND_LOCK_LINE.exec(line)?.[1]?.replace(/\b(left|right)\s+(foot|toe)s?\b/g, "$2_$1");
+    return names ? [[stepOf[i]!, names.split(/[\s,]+/).filter(Boolean)] as const] : [];
+  }));
+  return stepOf.map((step) => contacts.get(step) ?? []);
+}
+
 /** Locate every source angle that can safely become an inline control. */
 export function findAngleTargets(source: string): AngleTarget[] {
   const targets: AngleTarget[] = [];
   let lineFrom = 0;
 
-  for (const line of source.split(/\n/)) {
+  const lines = source.split(/\n/);
+  const contacts = contactsByLine(lines);
+  for (const [index, line] of lines.entries()) {
     const match = JOINT_TARGET.exec(line.replace(/\r$/, ""));
     if (match && JOINT_SET.has(match[2]!) && ACTION_SET.has(match[4]!)) {
       const joint = match[2]!;
@@ -72,6 +91,7 @@ export function findAngleTargets(source: string): AngleTarget[] {
           jointTo: jointFrom + joint.length,
           angleFrom,
           angleTo: angleFrom + angleText.length,
+          groundLock: contacts[index]!,
         });
       }
     }
@@ -100,10 +120,15 @@ export function angleTargetAt(
  * Return the ROM intersection for all bones represented by a DSL joint name.
  * Groups therefore get one honest range that is valid for every selected bone.
  */
-export function angleRangeFor(joint: string, action: string): AngleRange | null {
+export function angleRangeFor(
+  joint: string,
+  action: string,
+  groundLock: readonly string[] = [],
+): AngleRange | null {
   const bones = expandJoint(joint);
   const limits = bones
-    .map((bone) => romFor(bone, action))
+    .map((bone) => romFor(bone, action, bone.startsWith("ankle_")
+      && footContact(groundLock, bone.endsWith("_left") ? "left" : "right") !== null))
     .filter((limit): limit is AngleRange => limit !== null);
   if (limits.length === 0 || limits.length !== bones.length) return null;
 

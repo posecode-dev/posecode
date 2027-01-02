@@ -1,4 +1,5 @@
 /** Non-mutating renderer constraint diagnostics shared by live UI and eval. */
+import { footContact } from "posecode-parser";
 import type { Mannequin } from "./mannequin.js";
 import { floorContactHeight, measureFootContact, type BodySide } from "./contacts.js";
 import { measureSelfCollisions } from "./depenetrate.js";
@@ -39,8 +40,7 @@ function groundedFootSides(
   activePins: readonly DiagnosticPin[],
 ): BodySide[] {
   return (["left", "right"] as const).filter((side) =>
-    activeGroundLock.includes("feet")
-    || activeGroundLock.includes(`foot_${side}`)
+    footContact(activeGroundLock, side) !== null
     || activePins.some((pin) =>
       pin.anchor === "floor"
       && (pin.effector === "feet" || pin.effector === `foot_${side}`)),
@@ -60,14 +60,15 @@ export function measureConstraintDiagnostics(
 ): ConstraintDiagnostic[] {
   const out: ConstraintDiagnostic[] = [];
   for (const side of groundedFootSides(activeGroundLock, activePins)) {
-    const foot = measureFootContact(m, side);
+    const contact = footContact(activeGroundLock, side);
+    const foot = measureFootContact(m, side, contact !== null);
     if (!foot) continue;
     const explicitlyPinned = activePins.some((pin) =>
       pin.anchor === "floor"
       && (pin.effector === "feet" || pin.effector === `foot_${side}`));
     if (
       !explicitlyPinned
-      && activeGroundLock.includes("feet")
+      && (activeGroundLock.includes("feet") || activeGroundLock.includes("toes"))
       && !activeGroundLock.includes(`foot_${side}`)
       && !isGroundLockFootPlanted(floorContactHeight(m, `foot_${side}`) ?? NaN)
     ) continue;
@@ -83,7 +84,7 @@ export function measureConstraintDiagnostics(
     // Every grounded foot needs a toe/ball contact. A plantigrade declaration
     // additionally promises that the heel and full sole remain down.
     out.push(height("toe", foot.toeHeight));
-    if (foot.plantigrade) {
+    if (foot.plantigrade && contact !== "toes") {
       const heel = height("heel", foot.heelHeight);
       out.push(heel);
       if (!heel.pass && foot.atDorsiflexionLimit) {

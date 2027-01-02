@@ -80,7 +80,7 @@ export const KEYWORD_DOCS: Record<string, string> = {
   snap: "Timing mode: fast, near-immediate arrival with an accent.",
   linear: "Timing mode: constant velocity; intentionally mechanical.",
   repeat: "How many times the movement loops.",
-  "ground-lock": "Keeps declared floor supports planted for this phase: grouped, per-side, or axial contacts such as `feet`, `foot_left` (also written `left foot`), `hands`, `forearms`, and `back` for supine work. Repeat the declaration in every phase that needs it; planted feet auto-level unless intentionally plantarflexed.",
+  "ground-lock": "Keeps declared floor supports planted for this phase: grouped, per-side, or axial contacts such as `feet`, `foot_left` (also written `left foot`), `toes` for lifted heels, `hands`, `forearms`, and `back` for supine work. Repeat the declaration in every phase that needs it; planted feet auto-level unless intentionally plantarflexed.",
   reach:
     "Drives a limb effector toward a validated target via constrained IK: `reach: hand_left ankle_left`, `reach: fist_left floor`, `reach: knee_left floor`.",
   pin: "Moves the body so one primary effector sits on a validated anchor. Use `grip` for a two-hand bar or rails contact.",

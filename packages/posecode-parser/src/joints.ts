@@ -144,6 +144,7 @@ export const GRIP_EFFECTOR_NAMES = ["hands", "hand_left", "hand_right"] as const
  * Contacts accepted by `ground-lock:`. Ground locking has historically
  * supported the symmetric hand/forearm/foot groups; per-side aliases let a
  * movement keep one support planted while the opposite limb moves freely.
+ * `toes` is a foot that stands on its front part, with the heel as authored.
  * `back` is an axial surface contact for supine floor work.
  */
 export const GROUND_LOCK_EFFECTOR_NAMES = [
@@ -156,6 +157,9 @@ export const GROUND_LOCK_EFFECTOR_NAMES = [
   "feet",
   "foot_left",
   "foot_right",
+  "toes",
+  "toe_left",
+  "toe_right",
   "back",
 ] as const;
 
@@ -164,6 +168,19 @@ const GROUND_LOCK_EFFECTOR_SET = new Set<string>(GROUND_LOCK_EFFECTOR_NAMES);
 /** True when an effector is implemented by the ground-lock solver. */
 export function isGroundLockEffector(name: string): boolean {
   return GROUND_LOCK_EFFECTOR_SET.has(name);
+}
+
+/** What carries a ground-locked foot: the whole `sole`, or only the `toes`. */
+export type FootContact = "sole" | "toes";
+
+/** The ground-lock contact of one foot, or null when that foot is free. */
+export function footContact(
+  groundLock: readonly string[],
+  side: "left" | "right",
+): FootContact | null {
+  if (groundLock.includes("toes") || groundLock.includes(`toe_${side}`)) return "toes";
+  if (groundLock.includes("feet") || groundLock.includes(`foot_${side}`)) return "sole";
+  return null;
 }
 const EFFECTOR_SIDE_SET = new Set<string>(EFFECTOR_SIDES);
 

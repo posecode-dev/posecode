@@ -117,13 +117,25 @@ describe("probe", () => {
   });
 });
 
+/** Shins 45° forward: past the 35° that a loaded ankle allows, so the heels must lift. */
+const OVER_LEANED = `posecode exercise "Over-leaned squat"
+  rig humanoid
+  pose start = standing
+  step "Descend" 1s settle:
+    hips: flex 70
+    knees: flex 115
+    pelvis: hinge 35
+    ground-lock: feet
+  repeat 1
+`;
+
 describe("clip-wide constraint diagnostics", () => {
   const fixtures = loadFixtures(examplesDir);
   const source = (name: string) => fixtures.find((fixture) => fixture.movement === name)!.source;
 
-  it("keeps the deadlift heels planted through the hinge and still flags the demi-plié lift", () => {
+  it("keeps the deadlift heels planted through the hinge and still flags an over-leaned squat", () => {
     const deadlift = probeMovement(source("deadlift"));
-    const plie = probeMovement(source("demi-plie"));
+    const leaned = probeMovement(OVER_LEANED);
 
     expect(deadlift.diagnostics.sampleCount).toBeGreaterThan(deadlift.phases.length);
     // The hip hinge keeps soft knees (18°) inside the ankle's dorsiflexion ROM
@@ -131,14 +143,13 @@ describe("clip-wide constraint diagnostics", () => {
     expect(deadlift.diagnostics.feet.left.maxHeelHeightMeters).toBeLessThan(0.005);
     expect(deadlift.diagnostics.warnings).toHaveLength(0);
 
-    // The demi-plié still drives the ankle past its dorsiflexion ROM, so it
-    // remains the exemplar of a reported heel-lift / grounding conflict.
-    expect(plie.diagnostics.feet.left.maxHeelHeightMeters).toBeGreaterThan(0.02);
-    expect(plie.diagnostics.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: "clip-heel-height:foot_left", phaseName: "Plié" }),
+    // No legal ankle keeps these soles flat, so the lift must be reported.
+    expect(leaned.diagnostics.feet.left.maxHeelHeightMeters).toBeGreaterThan(0.02);
+    expect(leaned.diagnostics.warnings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "clip-heel-height:foot_left", phaseName: "Descend" }),
       expect.objectContaining({
         id: "clip-grounding-rom-conflict:foot_left",
-        phaseName: "Plié",
+        phaseName: "Descend",
         kind: "grounding-rom-conflict",
       }),
     ]));
@@ -161,7 +172,7 @@ describe("clip-wide constraint diagnostics", () => {
   });
 
   it("keeps strict diagnostics visible but non-gating in EvalReport and CLI text", () => {
-    const report = runEval([{ movement: "demi-plie", source: source("demi-plie") }]);
+    const report = runEval([{ movement: "over-leaned", source: OVER_LEANED }]);
     const movement = report.movements[0]!;
     const text = renderReport(report);
 
