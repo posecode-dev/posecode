@@ -29,8 +29,9 @@ function main([clipPath, out]: string[]): void {
     console.log(`  heel lift at frame ${middle}: source ${cm(heelLift(bottom.source))}, conversion only ${cm(heelLift(bottom.retargetOnly))}, solved ${cm(heelLift(bottom.solved))}`);
     console.log(`  largest move per frame: source ${cm(summary.jump.source)}, solved ${cm(summary.jump.solved)}; ankle shift ${cm(summary.ankleShift)}`);
     console.log(`  floor error ${cm(summary.floorError)}, segment error ${summary.segmentErrorDeg.toFixed(2)} deg`);
+    if (summary.startClamps.length > 0) console.log(`  clamped in the start pose: ${summary.startClamps.join(", ")}`);
     for (const [name, clamp] of Object.entries(summary.clamps)) {
-      console.log(`  clamp ${name}: ${clamp.frames} frames, up to ${clamp.requested} -> ${clamp.clamped}`);
+      console.log(`  clamp ${name}: ${clamp.frames} frames, up to ${clamp.requested} -> ${clamp.limits.join(" or ")}`);
     }
   }
 }

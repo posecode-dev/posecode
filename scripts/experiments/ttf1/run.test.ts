@@ -21,7 +21,7 @@ describe("runForm", () => {
 
   it("separates a heel that the range of motion lifts from the source and the conversion", () => {
     const summary = summarize(runForm(clipOf(45, 0), "good", "ground-lock"));
-    expect(summary.clamps["ankle_left dorsiflex"]!.clamped).toBe(35);
+    expect(summary.clamps["ankle_left dorsiflex"]!.limits).toEqual([35]);
     expect(summary.heelLift.source).toBeLessThan(0.01);
     expect(summary.heelLift.retargetOnly).toBeLessThan(0.01);
     expect(summary.heelLift.solved).toBeGreaterThan(0.03);
@@ -52,6 +52,21 @@ describe("runForm", () => {
     // The female foot is shorter, so the same tilt lifts its heel less.
     expect(lift("body-palm-female").source).toBeLessThan(lift("body-palm-male").source - 0.005);
     expect(lift("body-palm-female").solved).toBeCloseTo(lift("body-palm-male").solved, 2);
+  });
+
+  it("plants a split stance on the front sole and the back toes", () => {
+    const stance: PoseMap = {
+      thighR: rows(turn(-75)), shinR: rows(turn(22)), footR: rows(turn(0)),
+      thighL: rows(turn(-7)), shinL: rows(turn(98)), footL: rows(turn(48)),
+    };
+    const clip = readClip(makeClip({ depth: [0, 0.5, 1], paths: { good: [stance, stance] } }));
+    const run = runForm(clip, "good", "from-source");
+    expect(run.document).toContain("ground-lock: foot_left, toe_right");
+    const { clamps, startClamps } = summarize(run);
+    // The steps have a contact and use the loaded limit. The start pose cannot declare one.
+    expect(clamps["ankle_right dorsiflex"]).toMatchObject({ frames: 2, limits: [35] });
+    expect(clamps["ankle_left dorsiflex"]).toBeUndefined();
+    expect(startClamps).toEqual(["ankle_left dorsiflex", "ankle_right dorsiflex"]);
   });
 
   it("does not add movement that the source does not have", () => {

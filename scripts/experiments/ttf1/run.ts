@@ -113,13 +113,18 @@ export function runForm(clip: Clip, form: string, route: Route): FormRun {
   return { form, route, document, errors: result.errors.length, clamps, frames };
 }
 
+/** The name that the parser gives to targets under `pose start`. */
+const START_POSE = "start pose";
+
 /** How much higher the heel is than the toes, on the side where it is most. */
 export const heelLift = (feet: Feet): number => Math.max(...Object.values(feet).map(({ heel, toe }: Foot) => heel - toe));
 
 export interface FormSummary {
   errors: number;
-  /** `joint action` → frames that were clamped, the largest request, and the limit. */
-  clamps: Record<string, { frames: number; requested: number; clamped: number }>;
+  /** `joint action` of the clamps in the start pose: it has no contact, so a planted ankle gets the free limit. */
+  startClamps: string[];
+  /** In the steps: `joint action` → frames that were clamped, the largest request, and the limits that applied. An ankle has two: free and planted. */
+  clamps: Record<string, { frames: number; requested: number; limits: number[] }>;
   heelLift: Record<"source" | "retargetOnly" | "solved", number>;
   segmentErrorDeg: number;
   floorError: number;
@@ -130,12 +135,14 @@ export interface FormSummary {
 /** The largest value of each measurement over the clip. Metres and degrees. */
 export function summarize({ errors, clamps, frames }: FormRun): FormSummary {
   const most = (of: (frame: FrameResult) => number): number => Math.max(...frames.map(of));
-  const names = [...new Set(clamps.map(({ joint, action }) => `${joint} ${action}`))];
+  const namesOf = (list: readonly Clamp[]): string[] => [...new Set(list.map(({ joint, action }) => `${joint} ${action}`))];
+  const inSteps = clamps.filter(({ phase }) => phase !== START_POSE);
   return {
     errors,
-    clamps: Object.fromEntries(names.map((name) => {
-      const own = clamps.filter(({ joint, action }) => `${joint} ${action}` === name);
-      return [name, { frames: own.length, requested: Math.max(...own.map((c) => c.requested)), clamped: own[0]!.clamped }];
+    startClamps: namesOf(clamps.filter(({ phase }) => phase === START_POSE)),
+    clamps: Object.fromEntries(namesOf(inSteps).map((name) => {
+      const own = inSteps.filter(({ joint, action }) => `${joint} ${action}` === name);
+      return [name, { frames: own.length, requested: Math.max(...own.map((c) => c.requested)), limits: [...new Set(own.map((c) => c.clamped))] }];
     })),
     heelLift: {
       source: most((f) => heelLift(f.source)),
