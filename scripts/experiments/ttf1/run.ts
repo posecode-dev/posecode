@@ -1,12 +1,12 @@
 /** Runs one form of a clip through the parser and the production solve, and measures every frame. */
 import * as THREE from "three";
 import { probeMovement, type PhasePose } from "posecode-eval";
-import { REST, SOURCE_SIDE, type JointName, type Side } from "./body.js";
+import { BODIES, SOURCE_SIDE, type JointName, type RigName, type Side } from "./body.js";
 import type { Clip, Pose } from "./clip.js";
 import { toPosecode } from "./document.js";
 import { contactsOf, posecodeFeet, sourceFeet, unclampedFeet, type Feet, type Foot } from "./measure.js";
-import { REST_FRAMES, retarget } from "./retarget.js";
-import { samplePose, toMatrix, toQuaternion } from "./sample.js";
+import { frameOf, retarget } from "./retarget.js";
+import { samplePose, toMatrix } from "./sample.js";
 
 /**
  * Where the contacts of a step come from. `from-source` reads them from the source
@@ -60,10 +60,10 @@ const SEGMENTS: Record<string, (side: Side) => [bone: string, joint: JointName]>
   head: () => ["neck", "head"],
 };
 
-function segmentErrors(pose: Pose, solved: PhasePose): Record<string, number> {
+function segmentErrors(pose: Pose, rig: RigName, solved: PhasePose): Record<string, number> {
   return Object.fromEntries(Object.entries(SEGMENTS).map(([name, of]) => [name, Math.max(...SIDES.map((side) => {
     const [bone, joint] = of(side);
-    const wanted = DOWN.clone().applyQuaternion(toQuaternion(pose.get(joint)!).multiply(REST_FRAMES[joint]));
+    const wanted = DOWN.clone().applyQuaternion(frameOf(pose, joint, rig));
     const actual = DOWN.clone().applyQuaternion(new THREE.Quaternion(...solved.boneQuaternions.get(bone)!));
     return THREE.MathUtils.radToDeg(wanted.angleTo(actual));
   }))]));
@@ -77,34 +77,34 @@ const SOURCE_POINTS: readonly [joint: string, point: string][] = [
   ["thigh", "hip"], ["shin", "knee"], ["foot", "ankle"], ["upper", "shoulder"], ["fore0", "elbow"], ["fore2", "wrist"],
 ];
 
-function sourceMove(a: Pose, b: Pose): number {
+function sourceMove(a: Pose, b: Pose, rig: RigName): number {
   return Math.max(...(["L", "R"] as const).flatMap((side) => SOURCE_POINTS.map(([joint, point]) => {
     const at = (pose: Pose): THREE.Vector3 =>
-      REST[point + side]!.clone().applyMatrix4(toMatrix(pose.get(`${joint}${side}` as JointName)!));
+      BODIES[rig].rest[point + side]!.clone().applyMatrix4(toMatrix(pose.get(`${joint}${side}` as JointName)!));
     return at(a).distanceTo(at(b));
   })));
 }
 
 export function runForm(clip: Clip, form: string, route: Route): FormRun {
   const poses = clip.depth.map((_, frame) => samplePose(clip, form, frame));
-  const converted = poses.map(retarget);
+  const converted = poses.map((pose) => retarget(pose, clip.rig));
   const keys = converted.map(({ angles }, frame) => ({
     time: frame / clip.fps,
     angles,
-    contacts: ROUTES[route](sourceFeet(poses[frame]!)),
+    contacts: ROUTES[route](sourceFeet(poses[frame]!, clip.rig)),
   }));
   const document = toPosecode(`TTF1 ${form}`, keys);
   const result = probeMovement(document);
   // Phase i ends at source frame i + 1. Frame 0 is the start pose.
   const frames = result.phases.map((phase, i): FrameResult => ({
     frame: i + 1,
-    source: sourceFeet(poses[i + 1]!),
+    source: sourceFeet(poses[i + 1]!, clip.rig),
     retargetOnly: unclampedFeet(converted[i + 1]!.angles),
     solved: posecodeFeet(phase.bones, phase.boneQuaternions),
     lowest: phase.meshMinY,
-    segmentError: segmentErrors(poses[i + 1]!, phase),
+    segmentError: segmentErrors(poses[i + 1]!, clip.rig, phase),
     jump: {
-      source: i === 0 ? 0 : sourceMove(poses[i]!, poses[i + 1]!),
+      source: i === 0 ? 0 : sourceMove(poses[i]!, poses[i + 1]!, clip.rig),
       solved: i === 0 ? 0 : solvedMove(result.phases[i - 1]!, phase, phase.bones.keys()),
     },
     ankleShift: solvedMove(result.phases[0]!, phase, ["ankle_left", "ankle_right"]),

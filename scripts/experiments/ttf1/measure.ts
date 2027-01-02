@@ -1,7 +1,7 @@
 /** Foot contact of the source body and of the Posecode rig, in the same terms. */
 import * as THREE from "three";
 import { buildMannequin } from "posecode-render";
-import { REST, SOURCE_SIDE, type JointName, type Side } from "./body.js";
+import { BODIES, SOURCE_SIDE, type JointName, type RigName, type Side } from "./body.js";
 import type { Pose } from "./clip.js";
 import type { Angles } from "./retarget.js";
 import { toMatrix, toQuaternion } from "./sample.js";
@@ -23,11 +23,11 @@ function pitchOf(q: THREE.Quaternion): number {
   return -THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(new THREE.Vector3(0, 0, 1).applyQuaternion(q).y, -1, 1)));
 }
 
-export function sourceFeet(pose: Pose): Feet {
+export function sourceFeet(pose: Pose, rig: RigName): Feet {
   return feet((side) => {
     const s = SOURCE_SIDE[side];
     const m = pose.get(`foot${s}` as JointName)!;
-    const height = (point: string): number => REST[point + s]!.clone().applyMatrix4(toMatrix(m)).y;
+    const height = (point: string): number => BODIES[rig].rest[point + s]!.clone().applyMatrix4(toMatrix(m)).y;
     return { heel: height("heel"), toe: height("toe"), pitch: pitchOf(toQuaternion(m)) };
   });
 }

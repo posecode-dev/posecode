@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JOINTS, REST } from "./body.js";
+import { BODIES, JOINTS, RIGS } from "./body.js";
 import { IDENTITY, rows, turn } from "./fixtures.js";
 import { posecodeFeet, sourceFeet, unclampedFeet } from "./measure.js";
 import { retarget } from "./retarget.js";
@@ -9,8 +9,8 @@ const pose = (changes: Record<string, number[]> = {}): Pose =>
   new Map(JOINTS.map((joint) => [joint, changes[joint] ?? IDENTITY]));
 
 describe("foot measurements", () => {
-  it("finds a flat source foot on the floor", () => {
-    const { left, right } = sourceFeet(pose());
+  it.each(RIGS)("finds a flat source foot on the floor of %s", (rig) => {
+    const { left, right } = sourceFeet(pose(), rig);
     for (const foot of [left, right]) {
       expect(Math.abs(foot.heel)).toBeLessThan(0.01);
       expect(Math.abs(foot.toe)).toBeLessThan(0.01);
@@ -19,7 +19,7 @@ describe("foot measurements", () => {
   });
 
   it("reads the lifted heel on the correct side", () => {
-    const { left, right } = sourceFeet(pose({ footR: rows(turn(20)) }));
+    const { left, right } = sourceFeet(pose({ footR: rows(turn(20)) }), "body-palm-male");
     expect(left.heel - left.toe).toBeGreaterThan(0.05);
     expect(left.pitch).toBeCloseTo(20);
     expect(right.heel - right.toe).toBeLessThan(0.01);
@@ -33,12 +33,13 @@ describe("foot measurements", () => {
   });
 
   it("shows the retarget alone, before any limit or solver", () => {
-    const flat = unclampedFeet(retarget(pose({ thighL: rows(turn(-40)), shinL: rows(turn(30)), thighR: rows(turn(-40)), shinR: rows(turn(30)) })).angles);
+    const flat = unclampedFeet(retarget(pose({ thighL: rows(turn(-40)), shinL: rows(turn(30)), thighR: rows(turn(-40)), shinR: rows(turn(30)) }), "body-palm-male").angles);
     expect(Math.abs(flat.left.pitch)).toBeLessThan(0.5);
     expect(flat.left.heel).toBeCloseTo(0, 2);
   });
 
-  it("keeps the rest centres of both sides mirrored", () => {
-    expect(REST.hipL!.x).toBeCloseTo(-REST.hipR!.x);
+  it.each(RIGS)("keeps the rest centres of both sides of %s mirrored", (rig) => {
+    const { rest } = BODIES[rig];
+    expect(rest.hipL!.x).toBeCloseTo(-rest.hipR!.x);
   });
 });

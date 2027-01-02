@@ -136,7 +136,14 @@ describe("ballet examples domain validation (Issue #103)", () => {
       expect(kneeFlexionDeg(land, "right")).toBeGreaterThan(20);
       expect(land.groundLock).toContain("feet");
 
-      // Recover: return to straight legs
+      // The legs fold over the turned-out feet, not through each other
+      expect(result.diagnostics.warnings.filter((w) => w.kind === "self-collision")).toEqual([]);
+
+      // Recover: return to first position, with both feet turned out again
+      const toeOut = (side: "left" | "right") =>
+        Math.abs(recover.toeEdges[side][0] - recover.bones.get(`ankle_${side}`)![0]);
+      expect(toeOut("left")).toBeGreaterThan(0.05);
+      expect(toeOut("right")).toBeCloseTo(toeOut("left"), 2);
       expect(kneeFlexionDeg(recover, "left")).toBeLessThan(5);
       expect(kneeFlexionDeg(recover, "right")).toBeLessThan(5);
     });

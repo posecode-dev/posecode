@@ -7,8 +7,8 @@ import { runForm, summarize } from "./run.js";
 const bend = (shin: number, foot: number): PoseMap => Object.fromEntries(["L", "R"].flatMap((side) => [
   [`thigh${side}`, rows(turn(-40))], [`shin${side}`, rows(turn(shin))], [`foot${side}`, rows(turn(foot))],
 ]));
-const clipOf = (shin: number, foot: number) =>
-  readClip(makeClip({ depth: [0, 0.25, 0.5, 0.75, 1], paths: { good: [{}, bend(shin, foot)] } }));
+const clipOf = (shin: number, foot: number, rig = "body-palm-male") =>
+  readClip(makeClip({ depth: [0, 0.25, 0.5, 0.75, 1], paths: { good: [{}, bend(shin, foot)] }, header: { rig } }));
 
 describe("runForm", () => {
   it("keeps a flat foot flat while the ankle stays inside its range", () => {
@@ -42,6 +42,16 @@ describe("runForm", () => {
     expect(flat.document).toContain("ground-lock: foot_left, foot_right");
     expect(flat.document).not.toContain("toe_");
     expect(summarize(flat).heelLift.solved).toBeLessThan(0.01);
+  });
+
+  it("uses the rest pose of the body in the clip", () => {
+    const flat = summarize(runForm(clipOf(8, 0, "body-palm-female"), "good", "from-source"));
+    expect(flat.segmentErrorDeg).toBeLessThan(0.1);
+    expect(flat.heelLift.solved).toBeLessThan(0.01);
+    const lift = (rig: string) => summarize(runForm(clipOf(8, 12, rig), "good", "from-source")).heelLift;
+    // The female foot is shorter, so the same tilt lifts its heel less.
+    expect(lift("body-palm-female").source).toBeLessThan(lift("body-palm-male").source - 0.005);
+    expect(lift("body-palm-female").solved).toBeCloseTo(lift("body-palm-male").solved, 2);
   });
 
   it("does not add movement that the source does not have", () => {

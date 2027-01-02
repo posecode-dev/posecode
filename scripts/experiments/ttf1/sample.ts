@@ -4,7 +4,7 @@
  * poses around that place on the path.
  */
 import * as THREE from "three";
-import { PIVOTS } from "./body.js";
+import { BODIES } from "./body.js";
 import type { Clip, Pose } from "./clip.js";
 
 export function toMatrix(m: readonly number[]): THREE.Matrix4 {
@@ -46,8 +46,9 @@ export function samplePose(clip: Clip, form: string, frame: number): Pose {
   const key = Math.min(Math.floor(place), poses.length - 2);
   const t = place - key;
   const next = poses[key + 1]!;
+  const { pivots } = BODIES[clip.rig];
   return new Map([...poses[key]!].map(([joint, a]) => {
-    const pivot = PIVOTS[joint];
+    const pivot = pivots[joint];
     const b = next.get(joint)!;
     return [joint, pivot ? blendAround(pivot, a, b, t) : blendPlain(a, b, t)] as const;
   }));

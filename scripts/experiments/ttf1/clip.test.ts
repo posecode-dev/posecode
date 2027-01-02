@@ -18,6 +18,11 @@ describe("readClip", () => {
     expect(clip.paths.get("good")![0]!.get("pelvis")).toEqual(IDENTITY);
   });
 
+  it("keeps the name of the body, for both bodies", () => {
+    expect(readClip(makeClip()).rig).toBe("body-palm-male");
+    expect(readClip(makeClip({ header: { rig: "body-palm-female" } })).rig).toBe("body-palm-female");
+  });
+
   it("accepts a view into a larger buffer", () => {
     const clip = makeClip();
     const padded = new Uint8Array(clip.length + 5);
@@ -32,7 +37,7 @@ describe("readClip", () => {
     ["a payload offset past the end", edited((view) => view.setUint32(4, 1 << 20, true)), /payload offset/],
     ["a header that is not JSON", edited((view) => view.setUint8(8, 0x7d)), /header is not valid JSON/],
     ["a truncated payload", makeClip().slice(0, -4), /"good" .*outside/],
-    ["an unknown body", makeClip({ header: { rig: "body-palm-female" } }), /rig/],
+    ["an unknown body", makeClip({ header: { rig: "body-grip-male" } }), /rig/],
     ["a bad frame rate", makeClip({ header: { fps: 0 } }), /fps/],
     ["a negative section offset", makeClip({ header: { layout: { depth: [-4, 12], good: [0, 912] } } }), /layout/],
     ["a path without its section", makeClip({ header: { paths: { good: "missing" } } }), /"missing"/],

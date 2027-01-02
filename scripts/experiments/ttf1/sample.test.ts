@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { readClip } from "./clip.js";
-import { PIVOTS } from "./body.js";
+import { BODIES } from "./body.js";
 import { samplePose } from "./sample.js";
 import { makeClip, rows, turn } from "./fixtures.js";
 
@@ -29,7 +29,7 @@ describe("samplePose", () => {
   it("turns an arm around its joint, without shrinking it", () => {
     const clip = readClip(makeClip({ depth: [0, 0.5], paths: { good: [{}, { upperL: rows(turn(90), [0, 0.2, 0]) }] } }));
     const m = samplePose(clip, "good", 1).get("upperL")!;
-    const pivot = PIVOTS.upperL!;
+    const pivot = BODIES["body-palm-male"].pivots.upperL!;
     const end = point(rows(turn(90), [0, 0.2, 0]), pivot);
     expect(point(m, pivot).distanceTo(pivot.clone().lerp(end, 0.5))).toBeLessThan(1e-6);
     expect(Math.hypot(m[1]!, m[5]!, m[9]!)).toBeCloseTo(1);

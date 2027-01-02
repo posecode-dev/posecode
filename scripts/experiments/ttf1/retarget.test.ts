@@ -28,34 +28,34 @@ function sourcePoseOf(source: string): { pose: Pose; quaternions: Map<string, TH
   const quaternions = new Map([...rig.bones].map(([id, node]) => [id, node.getWorldQuaternion(new THREE.Quaternion())]));
   const changes = Object.fromEntries(Object.entries(SOURCE_OF).map(([bone, joint]) => [
     joint,
-    rows(quaternions.get(bone)!.clone().multiply(REST_FRAMES[joint]!.clone().invert())),
+    rows(quaternions.get(bone)!.clone().multiply(REST_FRAMES["body-palm-male"][joint]!.clone().invert())),
   ]));
   return { pose: pose(changes), quaternions };
 }
 
 describe("retarget", () => {
   it("turns the source rest pose into an almost neutral stance", () => {
-    const { angles } = retarget(pose());
+    const { angles } = retarget(pose(), "body-palm-male");
     expect(angles.get("knee_left")!.x).toBeLessThan(5);
     expect(Math.abs(angles.get("ankle_left")!.x)).toBeLessThan(5);
     expect(angles.get("pelvis")!.x).toBeCloseTo(0);
   });
 
   it("maps the source R side (positive x) to the left of the body", () => {
-    const { angles } = retarget(pose({ shinR: rows(turn(60)), footR: rows(turn(60)) }));
+    const { angles } = retarget(pose({ shinR: rows(turn(60)), footR: rows(turn(60)) }), "body-palm-male");
     expect(angles.get("knee_left")!.x).toBeGreaterThan(55);
     expect(angles.get("knee_right")!.x).toBeLessThan(5);
   });
 
   it("gives the unclamped ankle angle a flat foot needs under a tilted shin", () => {
-    const { angles } = retarget(pose({ thighL: rows(turn(-40)), shinL: rows(turn(30)) }));
+    const { angles } = retarget(pose({ thighL: rows(turn(-40)), shinL: rows(turn(30)) }), "body-palm-male");
     expect(angles.get("ankle_right")!.x).toBeLessThan(-25);
   });
 
   it("reports rotation on the axes that the Posecode rig does not have", () => {
     // The resting source leg leans outward, so a flat foot already needs some roll.
-    const rest = retarget(pose()).dropped.get("ankle_right")!.z;
-    const rolled = retarget(pose({ footL: rows(turn(0, 0, 12)) })).dropped.get("ankle_right")!.z;
+    const rest = retarget(pose(), "body-palm-male").dropped.get("ankle_right")!.z;
+    const rolled = retarget(pose({ footL: rows(turn(0, 0, 12)) }), "body-palm-male").dropped.get("ankle_right")!.z;
     expect(rolled - rest).toBeCloseTo(12, 0);
   });
 
@@ -85,7 +85,7 @@ describe("retarget", () => {
   repeat 1
 `.replace("    hold neutral\n", "    knee_left: flex 80\n");
     const { pose: source, quaternions } = sourcePoseOf(authored);
-    const frame = retarget(source);
+    const frame = retarget(source, "body-palm-male");
     const { ir, errors, warnings } = parse(toPosecode("Back", [{ time: 0, angles: frame.angles, contacts: [] }, { time: 1, angles: frame.angles, contacts: ["feet"] }]));
     expect(errors).toEqual([]);
     expect(warnings).toEqual([]);
@@ -103,7 +103,7 @@ describe("retarget", () => {
 
 describe("toPosecode", () => {
   it("keeps the requested angle in the text, so the parser does and reports the clamp", () => {
-    const { angles } = retarget(pose({ thighL: rows(turn(-40)), shinL: rows(turn(30)) }));
+    const { angles } = retarget(pose({ thighL: rows(turn(-40)), shinL: rows(turn(30)) }), "body-palm-male");
     const text = toPosecode("Clamp", [{ time: 0, angles, contacts: [] }, { time: 0.5, angles, contacts: ["feet"] }]);
     const { ir, warnings } = parse(text);
     const warning = warnings.find((w) => w.joint === "ankle_right")!;
@@ -114,7 +114,7 @@ describe("toPosecode", () => {
   });
 
   it("leaves the contact out on request", () => {
-    const { angles } = retarget(pose());
+    const { angles } = retarget(pose(), "body-palm-male");
     expect(toPosecode("Free", [{ time: 0, angles, contacts: [] }, { time: 1, angles, contacts: [] }])).not.toContain("ground-lock");
   });
 });

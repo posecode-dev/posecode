@@ -7,7 +7,7 @@
  * bend in. The parser applies the range-of-motion limits later.
  */
 import * as THREE from "three";
-import { JOINTS, REST, SOURCE_SIDE, type JointName, type Side } from "./body.js";
+import { BODIES, JOINTS, RIGS, SOURCE_SIDE, type Body, type JointName, type RigName, type Side } from "./body.js";
 import type { Pose } from "./clip.js";
 import { toQuaternion } from "./sample.js";
 
@@ -31,22 +31,25 @@ const SEGMENTS: readonly [joint: string, from: string, to: string][] = [
   ["fore0", "elbow", "wrist"], ["fore1", "elbow", "wrist"], ["fore2", "elbow", "wrist"],
 ];
 
-function restDirection(joint: JointName): THREE.Vector3 | null {
+function restDirection({ rest }: Body, joint: JointName): THREE.Vector3 | null {
   const side = joint.slice(-1);
   const segment = SEGMENTS.find(([name]) => `${name}${side}` === joint);
-  return segment ? REST[segment[2] + side]!.clone().sub(REST[segment[1] + side]!).normalize() : null;
+  return segment ? rest[segment[2] + side]!.clone().sub(rest[segment[1] + side]!).normalize() : null;
 }
 
-/** Turn from a Posecode rest segment to the source rest segment. */
-export const REST_FRAMES: Readonly<Record<JointName, THREE.Quaternion>> = Object.fromEntries(
-  JOINTS.map((joint) => {
-    const direction = restDirection(joint);
-    return [joint, direction ? new THREE.Quaternion().setFromUnitVectors(DOWN, direction) : new THREE.Quaternion()];
-  }),
-) as Record<JointName, THREE.Quaternion>;
+type Frames = Readonly<Record<JointName, THREE.Quaternion>>;
 
-const frameOf = (pose: Pose, joint: JointName): THREE.Quaternion =>
-  toQuaternion(pose.get(joint)!).multiply(REST_FRAMES[joint]);
+const framesOf = (body: Body): Frames => Object.fromEntries(JOINTS.map((joint) => {
+  const direction = restDirection(body, joint);
+  return [joint, direction ? new THREE.Quaternion().setFromUnitVectors(DOWN, direction) : new THREE.Quaternion()];
+})) as Record<JointName, THREE.Quaternion>;
+
+/** Turn from a Posecode rest segment to the source rest segment, per body. */
+export const REST_FRAMES = Object.fromEntries(RIGS.map((rig) => [rig, framesOf(BODIES[rig])])) as Readonly<Record<RigName, Frames>>;
+
+/** World turn of a source segment, counted from the Posecode rest segment. */
+export const frameOf = (pose: Pose, joint: JointName, rig: RigName): THREE.Quaternion =>
+  toQuaternion(pose.get(joint)!).multiply(REST_FRAMES[rig][joint]);
 
 const local = (parent: THREE.Quaternion, child: THREE.Quaternion): THREE.Quaternion =>
   parent.clone().invert().multiply(child);
@@ -58,6 +61,8 @@ function anglesOf(q: THREE.Quaternion): Angles {
   const e = new THREE.Euler().setFromQuaternion(q, "XYZ");
   return { x: deg(e.x), y: deg(e.y), z: deg(e.z) };
 }
+
+type FrameAt = (joint: JointName) => THREE.Quaternion;
 
 /** Frame of the upper segment, with x as the hinge axis, and the bend in degrees. */
 function bendOf(upper: THREE.Quaternion, lower: THREE.Quaternion, hinge: 1 | -1): { frame: THREE.Quaternion; bend: number } {
@@ -75,11 +80,11 @@ function bendOf(upper: THREE.Quaternion, lower: THREE.Quaternion, hinge: 1 | -1)
   return { frame, bend: hinge * angle };
 }
 
-function legOf(pose: Pose, side: Side, hinge: number): { angles: [string, Angles][]; dropped: [string, Angles][] } {
+function legOf(frameAt: FrameAt, side: Side, hinge: number): { angles: [string, Angles][]; dropped: [string, Angles][] } {
   const s = SOURCE_SIDE[side];
-  const { frame, bend } = bendOf(frameOf(pose, `thigh${s}`), frameOf(pose, `shin${s}`), 1);
+  const { frame, bend } = bendOf(frameAt(`thigh${s}`), frameAt(`shin${s}`), 1);
   const hip = anglesOf(local(aboutX(hinge), frame));
-  const ankle = anglesOf(local(frame.clone().multiply(aboutX(bend)), frameOf(pose, `foot${s}`)));
+  const ankle = anglesOf(local(frame.clone().multiply(aboutX(bend)), frameAt(`foot${s}`)));
   return {
     angles: [
       // The renderer subtracts the hinge from the hip again.
@@ -91,24 +96,25 @@ function legOf(pose: Pose, side: Side, hinge: number): { angles: [string, Angles
   };
 }
 
-function armOf(pose: Pose, side: Side, chest: THREE.Quaternion): [string, Angles][] {
+function armOf(frameAt: FrameAt, side: Side, chest: THREE.Quaternion): [string, Angles][] {
   const s = SOURCE_SIDE[side];
-  const { frame, bend } = bendOf(frameOf(pose, `upper${s}`), frameOf(pose, `fore0${s}`), -1);
+  const { frame, bend } = bendOf(frameAt(`upper${s}`), frameAt(`fore0${s}`), -1);
   // The turn of the forearm and the hand is not converted: the squat does not need it.
   return [[`shoulder_${side}`, anglesOf(local(chest, frame))], [`elbow_${side}`, { x: bend, y: 0, z: 0 }]];
 }
 
-export function retarget(pose: Pose): Retargeted {
-  const pelvis = anglesOf(frameOf(pose, "pelvis"));
-  const chest = frameOf(pose, "chest");
-  const legs = SIDES.map((side) => legOf(pose, side, pelvis.x));
+export function retarget(pose: Pose, rig: RigName): Retargeted {
+  const frameAt: FrameAt = (joint) => frameOf(pose, joint, rig);
+  const pelvis = anglesOf(frameAt("pelvis"));
+  const chest = frameAt("chest");
+  const legs = SIDES.map((side) => legOf(frameAt, side, pelvis.x));
   return {
     angles: new Map<string, Angles>([
       ["pelvis", { x: pelvis.x, y: 0, z: 0 }],
       ["spine", anglesOf(local(aboutX(pelvis.x), chest))],
-      ["neck", anglesOf(local(chest, frameOf(pose, "head")))],
+      ["neck", anglesOf(local(chest, frameAt("head")))],
       ...legs.flatMap((leg) => leg.angles),
-      ...SIDES.flatMap((side) => armOf(pose, side, chest)),
+      ...SIDES.flatMap((side) => armOf(frameAt, side, chest)),
     ]),
     dropped: new Map<string, Angles>([["pelvis", { ...pelvis, x: 0 }], ...legs.flatMap((leg) => leg.dropped)]),
   };

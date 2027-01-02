@@ -1,11 +1,13 @@
 /** Reads a TTF1 clip. The bytes are untrusted: everything is checked before use. */
 import { z } from "zod";
-import { JOINTS, RIG, type JointName } from "./body.js";
+import { JOINTS, RIGS, type JointName, type RigName } from "./body.js";
 
 /** One 3×4 matrix per joint, row by row. */
 export type Pose = ReadonlyMap<JointName, readonly number[]>;
 
 export interface Clip {
+  /** The body that the poses belong to. */
+  rig: RigName;
   fps: number;
   /** Place on the path per output frame, from 0 to 1. */
   depth: readonly number[];
@@ -24,7 +26,7 @@ const ROTATION_TOLERANCE = 1e-3;
 
 const byteCount = z.number().int().nonnegative();
 const headerSchema = z.object({
-  rig: z.literal(RIG),
+  rig: z.enum(RIGS),
   fps: z.number().positive().max(240),
   paths: z.record(z.string(), z.string()),
   layout: z.record(z.string(), z.tuple([byteCount, byteCount])),
@@ -103,5 +105,5 @@ export function readClip(bytes: Uint8Array): Clip {
   if (depth.length < 2 || depth.some((value) => value < 0 || value > 1)) fail("the depth must hold places from 0 to 1");
   const paths = new Map(Object.entries(header.paths).map(([form, section]) =>
     [form, toPoses(readFloats(bytes, start, header, section), section)] as const));
-  return { fps: header.fps, depth, paths };
+  return { rig: header.rig, fps: header.fps, depth, paths };
 }
