@@ -35,11 +35,10 @@ describe("ballet examples domain validation (Issue #103)", () => {
       expect(plie.groundLock).toContain("feet");
       expect(straighten.groundLock).toContain("feet");
 
-      // Diagnoses heel lift under conservative 15° ROM
-      const romConflict = result.diagnostics.warnings.find(
-        (w) => w.kind === "grounding-rom-conflict" && w.phaseName === "Plié",
-      );
-      expect(romConflict).toBeDefined();
+      // The loaded ankle limit lets both heels stay down, as the cue says
+      expect(result.diagnostics.feet.left.maxHeelHeightMeters).toBeLessThan(0.005);
+      expect(result.diagnostics.feet.right.maxHeelHeightMeters).toBeLessThan(0.005);
+      expect(result.diagnostics.warnings.filter((w) => w.kind === "grounding-rom-conflict")).toEqual([]);
     });
   });
 

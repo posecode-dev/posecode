@@ -3,9 +3,8 @@
 # Review status: Experimental (ballet UAT; pending peer review with dance-domain educator)
 # Biomechanical note: In classical first position demi-plié, turnout is initiated and held at the hips
 # (~30° external rotation in base pose). Knees flex in line with the turned-out feet while both heels
-# remain anchored to the floor. Under the conservative general ROM profile (15° ankle dorsiflexion ceiling),
-# deep pliés (>45° knee flexion) trigger a grounding-rom-conflict diagnostic unless evaluated under
-# a domain dancer profile with 25°–35° weight-bearing dorsiflexion.
+# remain anchored to the floor. The ankles are planted, so the loaded dorsiflexion limit (35°) applies
+# and the solver keeps both soles flat at this depth.
 
 posecode exercise "Demi-plié"
   rig humanoid

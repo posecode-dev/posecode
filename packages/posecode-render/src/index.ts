@@ -55,6 +55,7 @@ import {
   formFists,
   isDipBarGrip,
   levelPlantedFeet,
+  toeAnchors,
   needsSupportRefinement,
   prepareGripFrames,
   wrapGrip,
@@ -600,6 +601,7 @@ export function createViewer(
         if (node) groundTargets.set(id, node.getWorldPosition(new THREE.Vector3()));
       }
     }
+    for (const [id, point] of toeAnchors(mannequin)) groundTargets.set(id, point);
   }
 
   // Reused scratch for the per-frame facing rotation (yaw about world Y).
@@ -895,7 +897,7 @@ export function createViewer(
       // Self-collision: nudge limbs out of the body BEFORE contact solving so
       // ground-lock and pins see the corrected pose (same order as load()).
       depenetrate(mannequin);
-      applyGroundLockTo(mannequin, info.groundLock, frameAnchors(info.rootYaw, info.rootOffset));
+      applyGroundLockTo(mannequin, info.groundLock, frameAnchors(info.rootYaw, info.rootOffset), info.soleWeights);
       applyPins(info.pins);
       applyGrips(info.grips);
       // Props are solid: after the root solvers place the body, push it back
@@ -919,7 +921,7 @@ export function createViewer(
       // Plantigrade correction: keep planted soles flat to the floor so grounded
       // lower-body poses (squat, lunge, deadlift) don't balance on the toes.
       // Runs before the floor clamp so the leveled sole is what rests on y=0.
-      levelPlantedFeet(mannequin, info.groundLock);
+      levelPlantedFeet(mannequin, info.groundLock, info.soleWeights);
       // L4.2 aliveness: contralateral arm swing during locomotion (free arms only).
       swingArms(mannequin, authoredShoulders, constrainedHandSides);
       // L4.3 aliveness: turn the head toward the active contact (bar / floor reach).
@@ -938,6 +940,7 @@ export function createViewer(
             mannequin,
             info.groundLock,
             frameAnchors(info.rootYaw, info.rootOffset),
+            info.soleWeights,
           );
           applyReaches(info.reaches);
           alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock, authoredFingers);
@@ -1454,8 +1457,8 @@ function contactBoneIds(info: {
 }): string[] {
   const ids = new Set<string>();
   const addEffector = (effector: string): void => {
-    if (effector === "feet" || effector === "foot_left") ids.add("ankle_left");
-    if (effector === "feet" || effector === "foot_right") ids.add("ankle_right");
+    if (effector === "feet" || effector === "foot_left" || effector === "toes" || effector === "toe_left") ids.add("ankle_left");
+    if (effector === "feet" || effector === "foot_right" || effector === "toes" || effector === "toe_right") ids.add("ankle_right");
     if (effector === "hands" || effector === "hand_left") ids.add("wrist_left");
     if (effector === "hands" || effector === "hand_right") ids.add("wrist_right");
     if (effector === "fists" || effector === "fist_left") ids.add("wrist_left");
@@ -1670,6 +1673,7 @@ export {
   enforceContactRom,
   formFists,
   levelPlantedFeet,
+  toeAnchors,
   needsSupportRefinement,
   relaxHands,
   swingArms,

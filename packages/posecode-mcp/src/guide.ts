@@ -53,7 +53,7 @@ posecode <kind> "<Name>"          # kind = exercise | stretch | posture
   # Or use \`pose start = <pose>:\` with indented, sparse joint overrides.
   step "<Phase>" <Ns> <mode>:  # mode = flow | settle | drive | snap | linear
     <joint>: <action> <degrees>
-    ground-lock: <contacts>    # repeat feet/hands/forearms/back or side-specific supports
+    ground-lock: <contacts>    # repeat feet/toes/hands/forearms/back or side-specific supports; toes = heels up
     reach: <effector> <target> # supported hand/fist/elbow/knee/foot toward a validated target
     pin: <effector> <anchor>   # move the body around one primary contact
     grip: hands <anchor>       # declared bar / rails, two independent hand contacts

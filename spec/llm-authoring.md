@@ -254,7 +254,9 @@ of that joint. The compatibility parser still reads older axial
 ### Contacts, effectors, targets, and anchors
 
 - `ground-lock` accepts `hands | hand_left | hand_right | forearms |
-  elbow_left | elbow_right | feet | foot_left | foot_right | back`.
+  elbow_left | elbow_right | feet | foot_left | foot_right | toes | toe_left |
+  toe_right | back`. Use `toes` when the heels are up on purpose; never name
+  `feet` and `toes` for the same foot.
 - `reach` accepts grouped effectors `hands | fists | forearms | knees | feet`
   and side-specific `hand_* | fist_* | elbow_* | knee_* | foot_*`.
 - `pin` accepts the same effectors plus `pelvis`.
@@ -305,7 +307,8 @@ two elbow bones when authoring palm roll. Plural names move both sides symmetric
   squeeze them back toward the spine (`scapulae` only, up to 20°)
 - `elevate` / `depress`: shrug the shoulder blades up (to 30°) / draw them down
   (to 10°). A blade carries the shoulder but never swings the arm.
-- `dorsiflex` / `plantarflex`: ankle up / down
+- `dorsiflex` / `plantarflex`: ankle up / down. Dorsiflexion stops at 15° for a
+  free foot and at 35° for a foot under `ground-lock`.
 - `hinge`: **hip hinge** (on `pelvis` only): tip the torso forward over the
   hips with a flat back, legs staying planted. Use this, not spinal `flex`,
   for a deadlift, bent-over row, good-morning, or a bow.
@@ -334,7 +337,8 @@ warning as permission to invent a pairing.
    single-leg work; `ground-lock: feet` is for two genuinely planted feet.
    Ground contacts are a closed vocabulary: use `ground-lock: hands, feet` in a
    high plank, `ground-lock: forearms, feet` in a forearm plank, and
-   `ground-lock: back` for supine floor work. Do not invent contact names.
+   `ground-lock: back` for supine floor work. `feet` keeps the soles flat; for a
+   lifted heel under load, use `toes` and author the ankle angle. Do not invent contact names.
 6. Use `ground-lock` only for floor supports already meant to stay planted.
    Use `reach` to move a limb to a target, `pin` when a single contact must move
    the whole body, and `grip` for a bar or rails. Never combine `ground-lock`,

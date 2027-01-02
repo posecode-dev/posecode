@@ -4,12 +4,20 @@ import { probeMovement, type PhasePose } from "posecode-eval";
 import { REST, SOURCE_SIDE, type JointName, type Side } from "./body.js";
 import type { Clip, Pose } from "./clip.js";
 import { toPosecode } from "./document.js";
-import { posecodeFeet, sourceFeet, unclampedFeet, type Feet, type Foot } from "./measure.js";
+import { contactsOf, posecodeFeet, sourceFeet, unclampedFeet, type Feet, type Foot } from "./measure.js";
 import { REST_FRAMES, retarget } from "./retarget.js";
 import { samplePose, toMatrix, toQuaternion } from "./sample.js";
 
-/** `ground-lock` plants the feet. `no-contact` only puts the lowest point on the floor. */
-export const ROUTES = { "ground-lock": true, "no-contact": false } as const;
+/**
+ * Where the contacts of a step come from. `from-source` reads them from the source
+ * feet, `ground-lock` always plants the whole feet, and `no-contact` only puts the
+ * lowest point on the floor.
+ */
+export const ROUTES = {
+  "from-source": contactsOf,
+  "ground-lock": () => ["feet"],
+  "no-contact": () => [],
+} as const satisfies Record<string, (source: Feet) => string[]>;
 export type Route = keyof typeof ROUTES;
 
 const SIDES: readonly Side[] = ["left", "right"];
@@ -80,8 +88,12 @@ function sourceMove(a: Pose, b: Pose): number {
 export function runForm(clip: Clip, form: string, route: Route): FormRun {
   const poses = clip.depth.map((_, frame) => samplePose(clip, form, frame));
   const converted = poses.map(retarget);
-  const keys = converted.map(({ angles }, frame) => ({ time: frame / clip.fps, angles }));
-  const document = toPosecode(`TTF1 ${form}`, keys, { groundLock: ROUTES[route] });
+  const keys = converted.map(({ angles }, frame) => ({
+    time: frame / clip.fps,
+    angles,
+    contacts: ROUTES[route](sourceFeet(poses[frame]!)),
+  }));
+  const document = toPosecode(`TTF1 ${form}`, keys);
   const result = probeMovement(document);
   // Phase i ends at source frame i + 1. Frame 0 is the start pose.
   const frames = result.phases.map((phase, i): FrameResult => ({

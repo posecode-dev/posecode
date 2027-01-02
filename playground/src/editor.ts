@@ -432,7 +432,7 @@ const activeAngleField = StateField.define<AngleTarget | null>({
 function replaceActiveAngle(view: EditorView, requested: number): void {
   const active = view.state.field(activeAngleField);
   if (!active || !Number.isFinite(requested)) return;
-  const range = angleRangeFor(active.joint, active.action);
+  const range = angleRangeFor(active.joint, active.action, active.groundLock);
   if (!range) return;
   const insert = normalizeAngle(requested, range);
   const current = view.state.doc.sliceString(active.angleFrom, active.angleTo);
@@ -595,7 +595,7 @@ const angleSpinnerDecoration = EditorView.decorations.compute(
   (state) => {
     const active = state.field(activeAngleField);
     if (!active) return Decoration.none;
-    const range = angleRangeFor(active.joint, active.action);
+    const range = angleRangeFor(active.joint, active.action, active.groundLock);
     if (!range) return Decoration.none;
     return Decoration.set([
       Decoration.replace({

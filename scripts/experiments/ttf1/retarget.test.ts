@@ -86,7 +86,7 @@ describe("retarget", () => {
 `.replace("    hold neutral\n", "    knee_left: flex 80\n");
     const { pose: source, quaternions } = sourcePoseOf(authored);
     const frame = retarget(source);
-    const { ir, errors, warnings } = parse(toPosecode("Back", [{ time: 0, angles: frame.angles }, { time: 1, angles: frame.angles }], { groundLock: true }));
+    const { ir, errors, warnings } = parse(toPosecode("Back", [{ time: 0, angles: frame.angles, contacts: [] }, { time: 1, angles: frame.angles, contacts: ["feet"] }]));
     expect(errors).toEqual([]);
     expect(warnings).toEqual([]);
     const rig = buildMannequin();
@@ -104,7 +104,7 @@ describe("retarget", () => {
 describe("toPosecode", () => {
   it("keeps the requested angle in the text, so the parser does and reports the clamp", () => {
     const { angles } = retarget(pose({ thighL: rows(turn(-40)), shinL: rows(turn(30)) }));
-    const text = toPosecode("Clamp", [{ time: 0, angles }, { time: 0.5, angles }], { groundLock: true });
+    const text = toPosecode("Clamp", [{ time: 0, angles, contacts: [] }, { time: 0.5, angles, contacts: ["feet"] }]);
     const { ir, warnings } = parse(text);
     const warning = warnings.find((w) => w.joint === "ankle_right")!;
     expect(warning).toMatchObject({ action: "dorsiflex", clamped: 15 });
@@ -115,6 +115,6 @@ describe("toPosecode", () => {
 
   it("leaves the contact out on request", () => {
     const { angles } = retarget(pose());
-    expect(toPosecode("Free", [{ time: 0, angles }, { time: 1, angles }], { groundLock: false })).not.toContain("ground-lock");
+    expect(toPosecode("Free", [{ time: 0, angles, contacts: [] }, { time: 1, angles, contacts: [] }])).not.toContain("ground-lock");
   });
 });

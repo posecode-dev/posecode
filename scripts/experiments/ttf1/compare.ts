@@ -1,5 +1,5 @@
 /**
- * Feasibility check: two forms of one TTF1 clip on the Posecode rig.
+ * Feasibility check: every form of one TTF1 clip on the Posecode rig.
  *
  *   npx tsx scripts/experiments/ttf1/compare.ts <clip.bin> <output folder>
  *
@@ -11,13 +11,12 @@ import { join } from "node:path";
 import { readClip } from "./clip.js";
 import { heelLift, ROUTES, runForm, summarize, type Route } from "./run.js";
 
-const FORMS = ["good", "heels"];
 const cm = (metres: number): string => `${(metres * 100).toFixed(1)} cm`;
 
 function main([clipPath, out]: string[]): void {
   if (!clipPath || !out) throw new Error("Usage: compare.ts <clip.bin> <output folder>");
   const clip = readClip(readFileSync(clipPath));
-  const runs = (Object.keys(ROUTES) as Route[]).flatMap((route) => FORMS.map((form) => runForm(clip, form, route)));
+  const runs = (Object.keys(ROUTES) as Route[]).flatMap((route) => [...clip.paths.keys()].map((form) => runForm(clip, form, route)));
   mkdirSync(out, { recursive: true });
   for (const { form, route, document } of runs) writeFileSync(join(out, `${form}.${route}.posecode`), document);
   const results = runs.map(({ document: _, ...run }) => ({ ...run, summary: summarize({ document: "", ...run }) }));

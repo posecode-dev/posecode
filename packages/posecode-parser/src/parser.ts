@@ -437,6 +437,7 @@ function parseStepChild(ln: Line, current: AstStep | null): ParseError | null {
       const next = words[i + 1];
       if (value === "left" || value === "right") {
         const base = next === "hand" ? "hand" : next === "foot" ? "foot" :
+          next === "toe" || next === "toes" ? "toe" :
           next === "forearm" || next === "elbow" ? "elbow" : null;
         if (base) {
           effectors.push(`${base}_${value}`);

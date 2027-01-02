@@ -32,7 +32,8 @@ We establish the architectural principles, profile options, and deterministicall
 ### 2.2 Ankle Dorsiflexion by Context (Weight-Bearing vs. Non-Weight-Bearing)
 - **Open-chain (non-weight-bearing):** Measured with knee extended or unweighted, normal range is 12°–18° (current ceiling 15°).
 - **Closed-chain (weight-bearing / knee flexed):** In deep squats or demi-plié, sole contact under body weight combined with knee flexion relaxes the gastrocnemius, allowing 25°–35° of functional dorsiflexion (Bennell et al., 1998; Weight-Bearing Lunge Test).
-- **Current Demi-plié conflict:** With knees flexed to 55° and a 15° ankle dorsiflexion cap, the shin cannot tilt sufficiently forward while keeping the heel anchored. Geometry dictates that the heel must lift ~2.4 cm off the floor, triggering a `grounding-rom-conflict`.
+- **Update (January 2027):** A foot under `ground-lock` now has a 35° dorsiflexion limit, and a free foot keeps 15°. This is the contact context of section 3, and it resolves the conflict below.
+- **Demi-plié conflict before that change:** With knees flexed to 55° and a 15° ankle dorsiflexion cap, the shin cannot tilt sufficiently forward while keeping the heel anchored. Geometry dictates that the heel must lift ~2.4 cm off the floor, triggering a `grounding-rom-conflict`.
 
 ### 2.3 Plantarflexion (Rise and Pointe)
 - **Standard plantigrade limit:** Current Posecode ceiling is 50° (typical daily walking/running).

@@ -55,7 +55,7 @@ describe("short LLM prompt", () => {
   });
 
   it("uses contacts and prop placement that parse", () => {
-    for (const contact of ["feet", "foot_left", "foot_right", "hands", "forearms", "back"]) {
+    for (const contact of ["feet", "foot_left", "foot_right", "toes", "toe_left", "toe_right", "hands", "forearms", "back"]) {
       expect(prompt).toContain(contact);
       expect(parse(document([`ground-lock: ${contact}`])).errors).toEqual([]);
     }

@@ -11,7 +11,7 @@ import {
   type Mannequin,
   type SelfCollisionKind,
 } from "posecode-render";
-import type { PinTarget } from "posecode-parser";
+import { footContact, type PinTarget } from "posecode-parser";
 import type { Vec3 } from "./probe.js";
 
 export const DEFAULT_DIAGNOSTIC_SAMPLE_RATE_HZ = 12;
@@ -161,7 +161,7 @@ function supportKind(
     pin.anchor === "floor" && (pin.effector === "feet" || pin.effector === `foot_${side}`))) {
     return "pin";
   }
-  return frame.groundLock.includes("feet") || frame.groundLock.includes(`foot_${side}`)
+  return footContact(frame.groundLock, side) !== null
     ? "ground-lock"
     : null;
 }
@@ -198,8 +198,9 @@ export function createClipDiagnosticsCollector(
     sampleCount++;
     for (const side of ["left", "right"] as const) {
       const state = feet[side];
-      const foot = measureFootContact(m, side);
       let kind = supportKind(frame, side);
+      const foot = measureFootContact(m, side, kind === "ground-lock");
+      const onToes = footContact(frame.groundLock, side) === "toes";
       // A supported foot whose sole is well off the floor is mid-swing, not
       // planted. Skip it in two cases: (1) the generic `feet` group's lifted
       // swing foot, and (2) any airborne foot in a locomotion clip — at a step
@@ -214,7 +215,7 @@ export function createClipDiagnosticsCollector(
         airborne
         && (
           (kind === "ground-lock"
-            && frame.groundLock.includes("feet")
+            && (frame.groundLock.includes("feet") || frame.groundLock.includes("toes"))
             && !frame.groundLock.includes(`foot_${side}`))
           || isLocomotion
         )
@@ -244,6 +245,7 @@ export function createClipDiagnosticsCollector(
         && foot.heelHeight > FOOT_CONTACT_HEIGHT_MAX;
       const expectedFlat =
         foot.plantigrade
+        && !onToes
         && !pushOffRoll
         && (shinDeg === null || shinDeg <= FLAT_SOLE_SHIN_MAX_DEG);
       if (expectedFlat) {
@@ -269,7 +271,7 @@ export function createClipDiagnosticsCollector(
       // A plantigrade foot is supported by its full sole, while a deliberate
       // rise pivots about the toe/ball edge. Measuring the sole centre during
       // plantarflexion fabricates drift from normal foot rotation.
-      const anchorMode = foot.plantigrade ? "sole" : "toe";
+      const anchorMode = foot.plantigrade && !onToes ? "sole" : "toe";
       const contactPoint = anchorMode === "sole" ? foot.center : foot.toeCenter;
       const position = kind === "pin"
         ? [contactPoint[0], contactPoint[2]] as const

@@ -65,9 +65,9 @@ timingMode = "flow" | "settle" | "drive" | "snap" | "linear" ;
 child      = jointTarget | groundLock | reach | pin | grip | turn | travel | cue ;
 jointTarget= joint ":" action [ NUMBER ] ;
 groundLock = "ground-lock" ":" floorContact { "," floorContact } ;
-floorContact = "hands" | "forearms" | "feet" | "back"
-             | ( "hand" | "elbow" | "foot" ) "_" ( "left" | "right" )
-             | ( "left" | "right" ) ( "hand" | "forearm" | "elbow" | "foot" ) ;
+floorContact = "hands" | "forearms" | "feet" | "toes" | "back"
+             | ( "hand" | "elbow" | "foot" | "toe" ) "_" ( "left" | "right" )
+             | ( "left" | "right" ) ( "hand" | "forearm" | "elbow" | "foot" | "toe" ) ;
 reach      = "reach" ":" effector target ;             (* effector → world target via ROM-constrained IK *)
 pin        = "pin" ":" effector anchor ;               (* move the BODY to one primary contact *)
 grip       = "grip" ":" handEffector gripAnchor ;      (* hand contact on a bar or rails *)
@@ -135,9 +135,11 @@ viewer may show it alongside the current phase, but it does not alter joint
 targets, contacts, timing, range validation, or rendering solves. A cue should
 describe only motion that the phase's executable directives actually encode.
 
-Ground locks accept the groups `hands`, `forearms`, and `feet`, the axial
+Ground locks accept the groups `hands`, `forearms`, `feet`, and `toes`, the axial
 surface contact `back`, plus the single-side forms `hand_left|hand_right`,
-`elbow_left|elbow_right`, and `foot_left|foot_right`. Human-readable `left foot`,
+`elbow_left|elbow_right`, `foot_left|foot_right`, and `toe_left|toe_right`.
+`feet` is whole-foot contact; `toes` is a foot that stands on its toes with the
+heel up. One foot cannot have both in one phase. Human-readable `left foot`,
 `right foot`, `left hand`, and related forms normalize to the canonical
 side-specific names.
 
@@ -260,7 +262,7 @@ safety guarantee. Selected ceilings (degrees):
 | elbow | 154 | 10 | n/a | supinate 92 / pronate 84 |
 | hip | 135 | 20 | 45 | n/a |
 | knee | 144 | 5 | n/a | n/a |
-| ankle | n/a | n/a | n/a | dorsiflex 15 / plantarflex 50 |
+| ankle | n/a | n/a | n/a | dorsiflex 15, or 35 while planted / plantarflex 50 |
 | pelvis | n/a | n/a | n/a | hinge 120 |
 | finger | 100 | 20 | n/a | n/a |
 | thumb | 80 | 20 | 50 | adduct 30 |
@@ -269,6 +271,15 @@ safety guarantee. Selected ceilings (degrees):
 
 **Note:** These are general literature values, not medical advice. Consult a
 qualified professional for physiotherapy or exercise prescription.
+
+**Planted ankles:** 15° is a limit for a free ankle. Body weight takes an ankle
+further, so a foot under `ground-lock` (`feet`, `toes`, or a side form) may use up
+to 35° of dorsiflexion. Published values vary: a squat needed 38.5 ± 5.9° on average
+(Hemmerich et al. 2006, cited in
+[Kim et al. 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4415844/)), and the largest
+ankle-foot dorsiflexion in a weight-bearing lunge was 8–52° over 400 healthy adults
+([Chan et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30321953/)). A foot that leaves the floor
+returns to the free limit, with a warning when a carried angle has to change.
 
 **Shoulder blades:** the `scapula` limits are rotations of the clavicle at the
 breastbone, not the tilt or upward rotation of the blade itself. Published
@@ -326,6 +337,16 @@ A `step` phase MUST NOT declare more than one `pin`. Because each `pin` computes
     hips: flex 70
     knees: flex 80
     ground-lock: feet
+  ```
+- **Valid (heels up on purpose):** `feet` turns the ankles to keep the soles flat.
+  `toes` keeps the authored ankle angle, and holds the toe edge in place while the
+  heel is up. Author the ankle: the heel lift is the shin lean minus the dorsiflexion.
+  ```posecode
+  step "Squat with heels up" 1.5s settle:
+    hips: flex 70
+    knees: flex 90
+    ankles: dorsiflex 5
+    ground-lock: toes
   ```
 - **Invalid / Conflicting:**
   Declaring an unsupported contact name or pairing `ground-lock` with a conflicting `pin`:
@@ -406,9 +427,11 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    (a bounding-box drop), which grounds standing, plank, and the lying/seated
    poses alike.
 3. **Ground-lock**: contacts listed in `ground-lock` (`hands`, `forearms`,
-   `feet`, or the per-side aliases `hand_left|hand_right`,
-   `elbow_left|elbow_right`, `foot_left|foot_right`) stay planted while the body
-   moves. `back` holds the pelvis-to-ribcage surface on the floor for supine
+   `feet`, `toes`, or the per-side aliases `hand_left|hand_right`,
+   `elbow_left|elbow_right`, `foot_left|foot_right`, `toe_left|toe_right`) stay
+   planted while the body moves. A foot under `feet` is levelled onto its sole as
+   far as the loaded ankle limit allows. A foot under `toes` is not levelled, and
+   the change between the two fades over the phase. `back` holds the pelvis-to-ribcage surface on the floor for supine
    work such as dead bugs. Unsupported contact names are line-anchored
    validation errors.
 4. **Reach-IK**: a `reach:` line drives an effector (`hand_*`, `fist_*`,

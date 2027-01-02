@@ -33,7 +33,8 @@
 
 import * as THREE from "three";
 import type { Mannequin } from "./mannequin.js";
-import { floorTargetForEffector } from "./contacts.js";
+import { footContact } from "posecode-parser";
+import { floorTargetForEffector, measureFootContact, type SoleWeights } from "./contacts.js";
 import { SCAPULA_PAIRS } from "./scapula.js";
 
 const ROOT_X = new THREE.Vector3(1, 0, 0);
@@ -94,12 +95,15 @@ export function isGroundLockFootPlanted(surfaceMinY: number): boolean {
 /**
  * Apply ground-lock for the phase's active effector groups (see module doc).
  * `anchors` (optional) maps effector bone ids to the world position each
- * planted foot should hold, already transformed by the phase's yaw/travel.
+ * planted foot should hold, already transformed by the phase's yaw/travel. A
+ * foot under `toes` holds its toe edge at `toe_left` / `toe_right` instead.
+ * `soleWeights` (from the timeline) fades a foot from one anchor to the other.
  */
 export function applyGroundLock(
   m: Mannequin,
   active: string[],
   anchors?: ReadonlyMap<string, THREE.Vector3>,
+  soleWeights?: SoleWeights,
 ): void {
   if (active.length === 0) return;
   const ids = activeEffectorIds(m, active);
@@ -170,7 +174,7 @@ export function applyGroundLock(
     // bone sits ~0.04m above the sole (foot box + capsule radius), so
     // anchoring the bone itself left the visible foot sunk into the floor.
     dropFeetToFloor(m, feet);
-    if (anchors) plantFeetHorizontally(m, feet, anchors);
+    if (anchors) plantFeetHorizontally(m, feet, anchors, active, soleWeights);
   }
 }
 
@@ -238,20 +242,26 @@ function plantFeetHorizontally(
   m: Mannequin,
   feet: string[],
   anchors: ReadonlyMap<string, THREE.Vector3>,
+  active: readonly string[],
+  soleWeights?: SoleWeights,
 ): void {
-  const p = new THREE.Vector3();
   let dx = 0;
   let dz = 0;
   let n = 0;
   for (const id of feet) {
+    const side = id.endsWith("_left") ? "left" : "right";
     const anchor = anchors.get(id);
     const node = m.bones.get(id);
     if (!anchor || !node) continue;
     const box = new THREE.Box3().setFromObject(node);
     if (!isGroundLockFootPlanted(box.min.y)) continue; // swing foot
-    node.getWorldPosition(p);
-    dx += anchor.x - p.x;
-    dz += anchor.z - p.z;
+    const offset = anchor.clone().sub(node.getWorldPosition(new THREE.Vector3()));
+    const soleWeight = soleWeights?.[side] ?? (footContact(active, side) === "toes" ? 0 : 1);
+    const toeAnchor = anchors.get(`toe_${side}`);
+    const toe = soleWeight < 1 && toeAnchor ? measureFootContact(m, side) : null;
+    if (toe) offset.lerp(toeAnchor!.clone().sub(new THREE.Vector3(...toe.toeCenter)), 1 - soleWeight);
+    dx += offset.x;
+    dz += offset.z;
     n++;
   }
   if (n > 0) {

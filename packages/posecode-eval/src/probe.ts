@@ -44,6 +44,8 @@ import {
   groundFigure,
   isDipBarGrip,
   levelPlantedFeet,
+  toeAnchors,
+  type Mannequin,
   needsSupportRefinement,
   prepareGripFrames,
   propContactExemptions,
@@ -124,6 +126,8 @@ export interface PhasePose {
   bones: ReadonlyMap<string, Vec3>;
   /** World-space orientation of every bone at the end of the phase. */
   boneQuaternions: ReadonlyMap<string, Quat>;
+  /** World-space middle of each toe edge at the end of the phase (kinematic rig). */
+  toeEdges: Readonly<Record<"left" | "right", Vec3>>;
 }
 
 export interface ProbeResult {
@@ -350,6 +354,7 @@ export function probeMovement(
       if (node) groundTargets.set(id, node.getWorldPosition(new THREE.Vector3()));
     }
   }
+  for (const [id, point] of toeAnchors(m)) groundTargets.set(id, point);
 
   // Precompute world positions of all effectors at start of each segment
   const segmentStartEffectors: Map<string, THREE.Vector3>[] = [];
@@ -730,7 +735,7 @@ export function probeMovement(
       v.z += info.rootOffset.z;
       anchors.set(id, v);
     }
-    applyGroundLock(m, info.groundLock, anchors);
+    applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
     // Same production ordering as Viewer.frame(): whole-body pins, bar grips,
     // solid-prop correction, then ROM-constrained per-limb reach IK.
     const pendingContacts: PendingContact[] = [
@@ -752,14 +757,14 @@ export function probeMovement(
     alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
     // Plantigrade correction (viewer parity): flatten planted soles. This lifts
     // the foot mesh a little, so it must run BEFORE the floor clamp reconciles.
-    levelPlantedFeet(m, info.groundLock);
+    levelPlantedFeet(m, info.groundLock, info.soleWeights);
     enforceContactRom(m);
     // Production bounded multi-contact refinement: a limb reach runs after
     // ground-lock and can alter which mesh point is lowest. Replant the root
     // support, then solve the independent limbs once more before floor safety.
     if (needsSupportRefinement(info)) {
       for (let refinement = 0; refinement < 3; refinement++) {
-        applyGroundLock(m, info.groundLock, anchors);
+        applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
         reachContacts = applyReaches(info.reaches);
         alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
         enforceContactRom(m);
@@ -821,6 +826,7 @@ export function probeMovement(
       boneQuaternions: character
         ? snapshotCharacterQuaternions(m.bones.keys(), character)
         : snapshotBoneQuaternions(m.bones),
+      toeEdges: snapshotToeEdges(m),
     };
   });
 
@@ -874,7 +880,7 @@ export function probeMovement(
         point.z += info.rootOffset.z;
         anchors.set(id, point);
       }
-      applyGroundLock(m, info.groundLock, anchors);
+      applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
       applyPins(info.pins, phaseIndex);
       applyGrips(info.grips);
 
@@ -891,13 +897,13 @@ export function probeMovement(
       ];
       applyReaches(info.reaches);
       alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
-      levelPlantedFeet(m, info.groundLock);
+      levelPlantedFeet(m, info.groundLock, info.soleWeights);
       swingArms(m, authoredShoulders, constrainedHandSides);
       applyLookAt(info);
       enforceContactRom(m);
       if (needsSupportRefinement(info)) {
         for (let refinement = 0; refinement < 3; refinement++) {
-          applyGroundLock(m, info.groundLock, anchors);
+          applyGroundLock(m, info.groundLock, anchors, info.soleWeights);
           applyReaches(info.reaches);
           alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
           enforceContactRom(m);
@@ -938,6 +944,15 @@ export function probeMovement(
 
 function vectorTuple(v: THREE.Vector3): Vec3 {
   return [v.x, v.y, v.z];
+}
+
+function snapshotToeEdges(m: Mannequin): PhasePose["toeEdges"] {
+  const toes = toeAnchors(m);
+  const edge = (side: "left" | "right"): Vec3 => {
+    const { x, y, z } = toes.get(`toe_${side}`)!;
+    return [x, y, z];
+  };
+  return { left: edge("left"), right: edge("right") };
 }
 
 function snapshotBoneQuaternions(bones: Map<string, THREE.Object3D>): Map<string, Quat> {

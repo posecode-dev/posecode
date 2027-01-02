@@ -17,6 +17,7 @@ import type {
   GripTarget,
   TimingMode,
 } from "posecode-parser";
+import { footContact } from "posecode-parser";
 import { poseFor, type PoseSpec } from "./poses.js";
 import { SCAPULA_PAIRS, bladeEulerDeg } from "./scapula.js";
 
@@ -90,6 +91,8 @@ export interface BuiltTimeline {
     reaches: WeightedReachTarget[];
     pins: PinTarget[];
     grips: WeightedGripTarget[];
+    /** How far each ground-locked foot is held flat: 1 on the sole, 0 on the toes. */
+    soleWeights: Record<"left" | "right", number>;
     /** Interpolated root facing (yaw about world Y, radians). */
     rootYaw: number;
     /** Interpolated root ground offset (world X/Z metres) from the load spot. */
@@ -214,6 +217,15 @@ function blendTargets<T>(
     .filter(([id]) => !previous.has(id))
     .map(([, target]) => ({ ...target, weight: share }));
   return [...leaving, ...arriving].filter(({ weight }) => weight > 1e-6);
+}
+
+/** Fades between a flat foot and a lifted heel, so the foot never snaps. */
+function soleWeight(from: Keyframe, to: Keyframe, side: "left" | "right", t: number): number {
+  const target = footContact(to.groundLock, side) === "toes" ? 0 : 1;
+  const previous = footContact(from.groundLock, side);
+  // A foot that was free has no contact to fade from.
+  const start = previous === null ? target : previous === "toes" ? 0 : 1;
+  return start + (target - start) * Math.min(1, Math.max(0, t));
 }
 
 function blendReaches(
@@ -465,6 +477,10 @@ export function buildTimeline(ir: PosecodeIR): BuiltTimeline {
         reaches: blendReaches(a.reaches, b.reaches, eased),
         pins: b.pins,
         grips: blendGrips(a.grips, b.grips, eased),
+        soleWeights: {
+          left: soleWeight(a, b, "left", eased),
+          right: soleWeight(a, b, "right", eased),
+        },
         rootYaw,
         rootOffset,
       };

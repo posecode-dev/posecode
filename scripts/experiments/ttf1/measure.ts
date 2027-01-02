@@ -32,6 +32,20 @@ export function sourceFeet(pose: Pose): Feet {
   });
 }
 
+/**
+ * The height at which Posecode says that a planted heel or toe has left the floor.
+ * See "Measurable Thresholds" in docs/research/rom-profiles-and-ground-invariants.md.
+ */
+const CONTACT_TOLERANCE = 0.005;
+
+/** The `ground-lock` names for what touches the floor: the whole foot, the toes, or nothing. */
+export function contactsOf(measured: Feet): string[] {
+  return (Object.entries(measured) as [Side, Foot][]).flatMap(([side, { heel, toe }]) => {
+    if (toe > CONTACT_TOLERANCE) return [];
+    return [heel > CONTACT_TOLERANCE ? `toe_${side}` : `foot_${side}`];
+  });
+}
+
 /** Middle of the heel edge and the toe edge of the rig's sole mesh, in the axes of the ankle. */
 const SOLE: Readonly<Record<Side, { heel: THREE.Vector3; toe: THREE.Vector3 }>> = (() => {
   const rig = buildMannequin();

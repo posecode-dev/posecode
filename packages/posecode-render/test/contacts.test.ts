@@ -86,10 +86,11 @@ describe("levelPlantedFeet", () => {
     expect(flat.toeHeight).toBeCloseTo(0, 5);
     expect(flat.soleAngleDeg).toBeCloseTo(0, 5);
 
-    m.bones.get("knee_left")!.rotation.x = 25 * DEG;
+    // Both shins lean past the 35° of a loaded ankle, so both heels must lift.
+    for (const side of ["left", "right"]) m.bones.get(`knee_${side}`)!.rotation.x = 45 * DEG;
     m.root.updateMatrixWorld(true);
     groundFigure(m);
-    levelPlantedFeet(m, ["foot_left"]);
+    levelPlantedFeet(m, ["feet"]);
     groundFigure(m);
     const limited = measureFootContact(m, "left")!;
     expect(Math.min(limited.heelHeight, limited.toeHeight)).toBeLessThan(0.02);

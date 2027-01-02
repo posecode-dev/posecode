@@ -20,8 +20,8 @@ describe("runForm", () => {
   });
 
   it("separates a heel that the range of motion lifts from the source and the conversion", () => {
-    const summary = summarize(runForm(clipOf(30, 0), "good", "ground-lock"));
-    expect(summary.clamps["ankle_left dorsiflex"]!.clamped).toBe(15);
+    const summary = summarize(runForm(clipOf(45, 0), "good", "ground-lock"));
+    expect(summary.clamps["ankle_left dorsiflex"]!.clamped).toBe(35);
     expect(summary.heelLift.source).toBeLessThan(0.01);
     expect(summary.heelLift.retargetOnly).toBeLessThan(0.01);
     expect(summary.heelLift.solved).toBeGreaterThan(0.03);
@@ -31,6 +31,17 @@ describe("runForm", () => {
     const clip = clipOf(8, 12);
     expect(summarize(runForm(clip, "good", "ground-lock")).heelLift.solved).toBeLessThan(0.01);
     expect(summarize(runForm(clip, "good", "no-contact")).heelLift.solved).toBeGreaterThan(0.03);
+  });
+
+  it("takes the contact of each foot from the source", () => {
+    const lifted = runForm(clipOf(8, 12), "good", "from-source");
+    expect(lifted.document).toContain("ground-lock: toe_left, toe_right");
+    const { heelLift } = summarize(lifted);
+    expect(heelLift.solved).toBeCloseTo(heelLift.retargetOnly, 2);
+    const flat = runForm(clipOf(8, 0), "good", "from-source");
+    expect(flat.document).toContain("ground-lock: foot_left, foot_right");
+    expect(flat.document).not.toContain("toe_");
+    expect(summarize(flat).heelLift.solved).toBeLessThan(0.01);
   });
 
   it("does not add movement that the source does not have", () => {
