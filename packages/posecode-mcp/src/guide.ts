@@ -48,7 +48,7 @@ say that Posecode cannot yet represent the missing capability.
 posecode <kind> "<Name>"          # kind = exercise | stretch | posture
   rig humanoid
   rhythm scapulohumeral        # optional: shoulder blades follow the arms
-  prop <type>                  # optional: chair | wall | bar | box | dip-bars
+  prop <type>                  # optional: chair | wall | bar | box | dip-bars | bench
   pose start = <pose>          # neutral | standing | first-position | plank | supine | prone | seated
   # Or use \`pose start = <pose>:\` with indented, sparse joint overrides.
   step "<Phase>" <Ns> <mode>:  # mode = flow | settle | drive | snap | linear

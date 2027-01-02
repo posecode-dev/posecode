@@ -24,7 +24,8 @@
  *   march must stay free), and only the average delta is corrected so
  *   symmetric spreads (jumping jacks) don't fight the lock.
  * - **Back (dead bug / supine floor work):** translate the body vertically so
- *   the pelvis-to-ribcage surface stays on the floor while the limbs move.
+ *   the pelvis-to-ribcage surface stays on the floor, or on a bench, while the
+ *   limbs move.
  *
  * Both paths ground the visible MESH (bounding boxes), not just bone origins:
  * an ankle bone sits ~0.04m above the sole, so anchoring bones alone left the
@@ -101,7 +102,8 @@ export function isGroundLockFootPlanted(surfaceMinY: number): boolean {
  * planted foot should hold, already transformed by the phase's yaw/travel. A
  * foot under `toes` holds its toe edge at `toe_left` / `toe_right` instead.
  * `soleWeights` (from the timeline) fades a foot from one anchor to the other, and
- * `landing` names the feet that do not hold the body yet.
+ * `landing` names the feet that do not hold the body yet. `backRest` is the
+ * height of the surface under `back`.
  */
 export function applyGroundLock(
   m: Mannequin,
@@ -109,6 +111,7 @@ export function applyGroundLock(
   anchors?: ReadonlyMap<string, THREE.Vector3>,
   soleWeights?: SoleWeights,
   landing?: LandingFeet,
+  backRest = 0,
 ): void {
   if (active.length === 0) return;
   const ids = activeEffectorIds(m, active);
@@ -119,7 +122,7 @@ export function applyGroundLock(
   const upperSupports = forearms.length > 0 ? forearms : hands;
 
   if (back.length > 0) {
-    dropOwnMeshesToFloor(m, back);
+    restOwnMeshes(m, back, backRest);
     return;
   }
 
@@ -184,12 +187,12 @@ export function applyGroundLock(
 }
 
 /**
- * Drop only the meshes owned by the selected bones onto the floor. `Box3` on
+ * Rest only the meshes owned by the selected bones on a surface. `Box3` on
  * a torso bone would include its child limbs, so an overhead arm could
  * otherwise lift a supine person's back. Bone child subtrees are deliberately
  * excluded; non-bone groups (capsules/ellipsoids) remain part of the surface.
  */
-function dropOwnMeshesToFloor(m: Mannequin, boneIds: string[]): void {
+function restOwnMeshes(m: Mannequin, boneIds: string[], height: number): void {
   const boneNodes = new Set(m.bones.values());
   const box = new THREE.Box3();
   const childBox = new THREE.Box3();
@@ -213,7 +216,7 @@ function dropOwnMeshesToFloor(m: Mannequin, boneIds: string[]): void {
   }
 
   if (found && Number.isFinite(box.min.y)) {
-    m.root.position.y -= box.min.y;
+    m.root.position.y += height - box.min.y;
     m.root.updateMatrixWorld(true);
   }
 }

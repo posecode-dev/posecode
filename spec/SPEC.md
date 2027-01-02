@@ -54,7 +54,7 @@ directive  = rig | avatar | rhythm | prop | pose | clip | step | repeat ;
 rig        = "rig" "humanoid" ;
 avatar     = "avatar" ("avatar1"|"avatar2"|"avatar3") ;
 rhythm     = "rhythm" "scapulohumeral" ;                (* optional: shoulder blades follow the arms *)
-prop       = "prop" ("chair"|"wall"|"bar"|"box"|"dip-bars") ;
+prop       = "prop" ("chair"|"wall"|"bar"|"box"|"dip-bars"|"bench") ;
 pose       = "pose" "start" "=" startPose [ ":" { startOverride } ] ;
 startOverride = jointTarget ;                         (* indented; sparse overlay, not a phase *)
 startPose  = "neutral"|"standing"|"first-position"|"plank"|"supine"|"prone"|"seated" ;
@@ -437,7 +437,11 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    it beside that foot instead, and keeps it until it is released. It starts to
    hold the body when that phase ends. The loop starts again from the first
    places, so end a looping clip with the feet back there. `back` holds the pelvis-to-ribcage surface on the floor for supine
-   work such as dead bugs. Unsupported contact names are line-anchored
+   work such as dead bugs. With `prop bench` it holds that surface on top of the
+   bench (0.43 m). A figure that starts `supine` also stays on the bench in a step
+   with no ground-lock, pin, or grip, and while the loop resets. Use
+   `reach: feet floor` to put the feet down. `ground-lock: feet` and `pin` move the
+   body off the bench. Unsupported contact names are line-anchored
    validation errors.
 4. **Reach-IK**: a `reach:` line drives an effector (`hand_*`, `fist_*`,
    `elbow_*`, `knee_*`, or `foot_*`, plus their supported groups) to a
@@ -462,10 +466,10 @@ The `cue` directive provides human-readable coaching text (e.g. `cue "Keep knees
    palm lies on the skin and the fingers close round it. An ankle is held by
    the shin just above it. The residual of such a reach is the distance from
    the palm to the limb.
-5. **Props**: `prop chair|wall|bar|box|dip-bars` adds a scene object at a
+5. **Props**: `prop chair|wall|bar|box|dip-bars|bench` adds a scene object at a
    fixed default placement (chair/wall behind, bar overhead, box in front,
-   dip bars either side); its named anchors (`seat`, `wall`, `bar`, `box`,
-   `bars`) become reach, pin, or grip targets. Selected prop surfaces declare
+   dip bars either side, a flat bench under the trunk of the `supine` start
+   pose); its named anchors (`seat`, `wall`, `bar`, `box`, `bars`, `bench`) become reach, pin, or grip targets. Selected prop surfaces declare
    sampled blocking faces (the wall's surface, the chair's backrest and seat
    edge, the box's near face). A bounded contact pass reduces penetration,
    either by translating the whole figure out along the face normal (a wall-sit

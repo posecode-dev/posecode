@@ -25,7 +25,7 @@ export type StartPoseName = (typeof START_POSE_NAMES)[number];
 export const RHYTHM_NAMES = ["scapulohumeral"] as const;
 export type RhythmName = (typeof RHYTHM_NAMES)[number];
 
-export const PROP_TYPES = ["chair", "wall", "bar", "box", "dip-bars"] as const;
+export const PROP_TYPES = ["chair", "wall", "bar", "box", "dip-bars", "bench"] as const;
 export type PropType = (typeof PROP_TYPES)[number];
 
 /** World-anchor names supplied by each built-in prop. Sided grip aliases are included. */
@@ -35,6 +35,7 @@ export const PROP_ANCHORS: Readonly<Record<PropType, readonly string[]>> = {
   bar: ["bar", "bar_left", "bar_right"],
   box: ["box"],
   "dip-bars": ["bars", "bars_left", "bars_right"],
+  bench: ["bench"],
 };
 
 export function isMovementKind(value: string): value is MovementKind {

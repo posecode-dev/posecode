@@ -42,6 +42,7 @@ import {
 import { createLatestResourceLoader } from "./latest-resource-loader.js";
 import { depenetrate } from "./depenetrate.js";
 import { solvePlants, type Anchors } from "./plants.js";
+import { bodySupport, keepFeetAboveFloor, type BodySupport } from "./bench.js";
 import {
   measureConstraintDiagnostics,
   type ConstraintDiagnostic,
@@ -639,6 +640,11 @@ export function createViewer(
     return frameAnchorMap;
   }
 
+  /** What carries the body: the floor contacts, or the bench under the back. */
+  function supportOf(info: Parameters<typeof bodySupport>[0]): BodySupport {
+    return bodySupport(info, lastIR?.startPose, propScene?.backRest ?? 0);
+  }
+
   /** Resolve a reach target name to a world point: floor / prop anchor / landmark. */
   function resolveReachTarget(
     target: string,
@@ -904,7 +910,8 @@ export function createViewer(
       // Self-collision: nudge limbs out of the body BEFORE contact solving so
       // ground-lock and pins see the corrected pose (same order as load()).
       depenetrate(mannequin);
-      applyGroundLockTo(mannequin, info.groundLock, frameAnchors(info), info.soleWeights, info.landing);
+      const support = supportOf(info);
+      applyGroundLockTo(mannequin, support.groundLock, frameAnchors(info), info.soleWeights, info.landing, support.backRest);
       applyPins(info.pins);
       applyGrips(info.grips);
       // Props are solid: after the root solvers place the body, push it back
@@ -945,16 +952,18 @@ export function createViewer(
         for (let refinement = 0; refinement < 3; refinement++) {
           applyGroundLockTo(
             mannequin,
-            info.groundLock,
+            support.groundLock,
             frameAnchors(info),
             info.soleWeights,
             info.landing,
+            support.backRest,
           );
           applyReaches(info.reaches);
           alignFloorContacts(mannequin, info.reaches, info.pins, info.groundLock, authoredFingers);
           enforceContactRom(mannequin);
         }
       }
+      if (support.backRest > 0) keepFeetAboveFloor(mannequin);
       // Safety net: reconcile the fully-solved pose with the floor.
       //
       // A ground-locked phase asserts its effectors (feet, and for a plank the
@@ -975,7 +984,7 @@ export function createViewer(
       // floor-bound even when the author omitted `ground-lock`. This prevents
       // ordinary curls, lunges, stretches, and transitions from inheriting a
       // floating root when their FK pose raises the previous lowest point.
-      const floorBound = isFloorBound(info);
+      const floorBound = isFloorBound(info) && support.backRest === 0;
       if (box.min.y < 0 || (floorBound && box.min.y > 0)) {
         mannequin.root.position.y -= box.min.y;
         mannequin.root.updateMatrixWorld(true);
@@ -1027,7 +1036,7 @@ export function createViewer(
     // Final visible-surface grounding. The hidden driver uses calibrated proxy
     // geometry; a segmented skin can have a different lowest point as limbs
     // rotate. Reconcile the actual skinned surface after every animation layer.
-    if (character && solvedInfo && isFloorBound(solvedInfo)) character.reconcileFloor();
+    if (character && solvedInfo && isFloorBound(solvedInfo) && supportOf(solvedInfo).backRest === 0) character.reconcileFloor();
     // Follow the visible rig (including mocap and its final floor correction)
     // when available; the congruent procedural driver is the fallback.
     for (let i = 0; i < selectedBoneIds.length; i++) {
@@ -1618,6 +1627,7 @@ export {
 export type { Mannequin, Proportions, CollisionRadii } from "./mannequin.js";
 export { buildTimeline } from "./timeline.js";
 export { solvePlants, type Anchors } from "./plants.js";
+export { bodySupport, keepFeetAboveFloor, type BodySupport } from "./bench.js";
 export {
   FLOOR_GRID_STEP_METRES,
   FLOOR_SCALE_BAR_METRES,

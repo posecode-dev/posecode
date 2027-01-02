@@ -111,7 +111,7 @@ posecode exercise "Movement name"
 posecode <kind> "<Name>"          # kind = exercise | stretch | posture
   rig humanoid
   rhythm scapulohumeral        # optional: shoulder blades follow the arms as they rise
-  prop <type>                  # optional: chair | wall | bar | box | dip-bars (repeatable)
+  prop <type>                  # optional: chair | wall | bar | box | dip-bars | bench (repeatable)
   pose start = <pose>          # neutral | standing | first-position | plank | supine | prone | seated
   # Or append `:` and indent sparse joint overrides beneath it:
   pose start = <pose>:
@@ -227,7 +227,7 @@ Do not infer new words from anatomy or English. Use only these canonical names.
 - Optional rhythm: `scapulohumeral`
 - Start poses: `neutral | standing | first-position | plank | supine | prone | seated`
 - Timing modes: `flow | settle | drive | snap | linear`
-- Props: `chair | wall | bar | box | dip-bars`
+- Props: `chair | wall | bar | box | dip-bars | bench`
 
 ### Joint/action compatibility
 
@@ -278,6 +278,7 @@ Prop declarations expose only these anchors:
 | `prop bar` | `bar`, `bar_left`, `bar_right` | overhead hand contact |
 | `prop box` | `box` | step-up foot contact |
 | `prop dip-bars` | `bars`, `bars_left`, `bars_right` | rail support |
+| `prop bench` | `bench` | lie on it: `pose start = supine`, `ground-lock: back`, `reach: feet floor` |
 
 For grouped grips use the bare paired anchor: `grip: hands bar` or
 `grip: hands bars`. For one hand, use the matching side on both effector and
@@ -513,7 +514,7 @@ posecode exercise "Body-weight hip hinge"
   That explicit surface contact can adjust forearm/wrist roll within ROM, so do
   not fight it with a contradictory palm-facing cue.
 
-- **Props**: `prop chair | wall | bar | box | dip-bars` (top level). The chair
+- **Props**: `prop chair | wall | bar | box | dip-bars | bench` (top level). The chair
   sits behind the figure (sit-to-stand, box squat), the wall behind that (wall
   sit), the bar overhead, the box in front (step-ups), and the dip bars either
   side at hip-press height (`grip: hands bars` + elbow flex = triceps dips).

@@ -37,7 +37,7 @@ describe("readClip", () => {
     ["a payload offset past the end", edited((view) => view.setUint32(4, 1 << 20, true)), /payload offset/],
     ["a header that is not JSON", edited((view) => view.setUint8(8, 0x7d)), /header is not valid JSON/],
     ["a truncated payload", makeClip().slice(0, -4), /"good" .*outside/],
-    ["an unknown body", makeClip({ header: { rig: "body-grip-male" } }), /rig/],
+    ["an unknown body", makeClip({ header: { rig: "body-overhead-male" } }), /rig/],
     ["a bad frame rate", makeClip({ header: { fps: 0 } }), /fps/],
     ["a negative section offset", makeClip({ header: { layout: { depth: [-4, 12], good: [0, 912] } } }), /layout/],
     ["a path without its section", makeClip({ header: { paths: { good: "missing" } } }), /"missing"/],
@@ -50,7 +50,9 @@ describe("readClip", () => {
     ["a depth past the path", makeClip({ depth: [0, 1.5] }), /depth/],
     ["a sheared matrix", makeClip({ paths: { good: [{ head: [1, 0.5, ...IDENTITY.slice(2)] }, {}] } }), /rotation/],
     ["a mirrored matrix", makeClip({ paths: { good: [{ head: [-1, ...IDENTITY.slice(1)] }, {}] } }), /rotation/],
-    ["equipment", makeClip({ header: { prop: "bar" } }), /equipment/],
+    ["another bar", makeClip({ header: { prop: "bar" } }), /"bar" is not supported/],
+    ["another bench", makeClip({ header: { pieces: [["gym-ab-bench", 0, 0, 0, 0, 0, 0, 1]] } }), /"gym-ab-bench"/],
+    ["machine parts", makeClip({ header: { rigid: ["arm"] } }), /equipment/],
     ["separate timings", makeClip({ header: { timings: { heels: "x" } } }), /timings/],
   ])("rejects %s", (_name, bytes, message) => {
     expect(() => readClip(bytes)).toThrow(message);

@@ -69,7 +69,7 @@ export const KEYWORD_DOCS: Record<string, string> = {
   avatar: "Selects the optional character appearance: `avatar1` | `avatar2` | `avatar3`.",
   rhythm: "Optional automatic coupling: `rhythm scapulohumeral` makes the shoulder blades retract and rise as the arms lift, added to any authored `scapulae` target.",
   scapulohumeral: "The shoulder blades follow the arms: 16° of retraction and 6° of elevation by 120° of arm elevation (Ludewig et al. 2009).",
-  prop: "Adds a scene object: `prop chair | wall | bar | box | dip-bars`. Supplies declared reach, pin, and grip anchors.",
+  prop: "Adds a scene object: `prop chair | wall | bar | box | dip-bars | bench`. Supplies declared reach, pin, and grip anchors.",
   pose: "Sets the starting pose. Add a trailing `:` and indented joint targets to sparsely override a built-in pose.",
   start: "Used in `pose start = <pose>` or the custom form `pose start = <pose>:` followed by joint overrides.",
   clip: 'Optional mocap clip: `clip "walk"`. A renderer with a matching retargeted animation plays it crossfaded over the procedural pose; others ignore it.',
@@ -80,7 +80,7 @@ export const KEYWORD_DOCS: Record<string, string> = {
   snap: "Timing mode: fast, near-immediate arrival with an accent.",
   linear: "Timing mode: constant velocity; intentionally mechanical.",
   repeat: "How many times the movement loops.",
-  "ground-lock": "Keeps declared floor supports planted for this phase: grouped, per-side, or axial contacts such as `feet`, `foot_left` (also written `left foot`), `toes` for lifted heels, `hands`, `forearms`, and `back` for supine work. Repeat the declaration in every phase that needs it; planted feet auto-level unless intentionally plantarflexed.",
+  "ground-lock": "Keeps declared floor supports planted for this phase: grouped, per-side, or axial contacts such as `feet`, `foot_left` (also written `left foot`), `toes` for lifted heels, `hands`, `forearms`, and `back` for supine work, on the floor or on a `prop bench`. Repeat the declaration in every phase that needs it; planted feet auto-level unless intentionally plantarflexed.",
   reach:
     "Drives a limb effector toward a validated target via constrained IK: `reach: hand_left ankle_left`, `reach: fist_left floor`, `reach: knee_left floor`.",
   pin: "Moves the body so one primary effector sits on a validated anchor. Use `grip` for a two-hand bar or rails contact.",

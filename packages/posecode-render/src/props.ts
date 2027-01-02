@@ -56,9 +56,16 @@ export interface PropScene {
   anchors: Map<string, THREE.Vector3>;
   /** Solid faces the body cannot pass through (see resolvePropContacts). */
   colliders: FaceCollider[];
+  /** Height of the surface for a lying back (metres): the top of a bench, or 0 for the floor. */
+  backRest: number;
 }
 
-/** Build the declared props (`chair | wall | bar | box | dip-bars`). Unknown types are ignored. */
+/** Top of a flat bench. Competition benches are 0.42 to 0.45 m high. */
+const BENCH_HEIGHT = 0.43;
+/** Where the pelvis of the `supine` start pose lies, along Z. */
+const SUPINE_PELVIS_Z = -0.95;
+
+/** Build the declared props (`chair | wall | bar | box | dip-bars | bench`). Unknown types are ignored. */
 export function buildProps(types: string[], material?: THREE.Material): PropScene {
   const group = new THREE.Group();
   group.name = "posecode-props";
@@ -172,6 +179,25 @@ export function buildProps(types: string[], material?: THREE.Material): PropScen
       anchors.set("bars", new THREE.Vector3(0, railH, 0));
       anchors.set("bars_left", new THREE.Vector3(halfSpan, railH, 0));
       anchors.set("bars_right", new THREE.Vector3(-halfSpan, railH, 0));
+    } else if (type === "bench") {
+      // A flat bench under the trunk of the `supine` start pose: the head points
+      // to -Z and the thighs pass the front end, so the feet can reach the floor.
+      const padThickness = 0.08;
+      const length = 1.15;
+      const front = SUPINE_PELVIS_Z + 0.22;
+      const pad = box(0.3, padThickness, length, mat);
+      pad.name = "bench-pad";
+      pad.position.set(0, BENCH_HEIGHT - padThickness / 2, front - length / 2);
+      group.add(pad);
+      const frameTop = BENCH_HEIGHT - padThickness;
+      for (const z of [front - 0.15, front - length + 0.15]) {
+        const post = box(0.06, frameTop, 0.06, mat);
+        post.position.set(0, frameTop / 2, z);
+        const foot = box(0.42, 0.04, 0.06, mat);
+        foot.position.set(0, 0.02, z);
+        group.add(post, foot);
+      }
+      anchors.set("bench", new THREE.Vector3(0, BENCH_HEIGHT, SUPINE_PELVIS_Z));
     } else if (type === "box") {
       // A low step/plateau placed IN FRONT of the figure (+Z): the lead foot
       // steps forward and up onto it. Top surface at ~0.30 m; `box` anchor sits
@@ -190,7 +216,7 @@ export function buildProps(types: string[], material?: THREE.Material): PropScen
     }
   }
 
-  return { group, anchors, colliders };
+  return { group, anchors, colliders, backRest: types.includes("bench") ? BENCH_HEIGHT : 0 };
 }
 
 function box(w: number, h: number, d: number, mat: THREE.Material): THREE.Mesh {

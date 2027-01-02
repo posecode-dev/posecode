@@ -4,20 +4,22 @@ import { probeMovement, type PhasePose } from "posecode-eval";
 import { BODIES, SOURCE_SIDE, type JointName, type RigName, type Side } from "./body.js";
 import type { Clip, Pose } from "./clip.js";
 import { toPosecode } from "./document.js";
-import { contactsOf, posecodeFeet, sourceFeet, unclampedFeet, type Feet, type Foot } from "./measure.js";
+import { posecodeFeet, sourceFeet, unclampedFeet, type Feet, type Foot } from "./measure.js";
 import { frameOf, retarget } from "./retarget.js";
+import { posecodePress, sourcePress, type Press } from "./press.js";
 import { samplePose, toMatrix } from "./sample.js";
+import { sceneOf, supportOf, type Scene, type Support } from "./scene.js";
 
 /**
  * Where the contacts of a step come from. `from-source` reads them from the source
- * feet, `ground-lock` always plants the whole feet, and `no-contact` only puts the
+ * feet and the bench, `ground-lock` always plants the whole feet, and `no-contact` only puts the
  * lowest point on the floor.
  */
 export const ROUTES = {
-  "from-source": contactsOf,
-  "ground-lock": () => ["feet"],
-  "no-contact": () => [],
-} as const satisfies Record<string, (source: Feet) => string[]>;
+  "from-source": supportOf,
+  "ground-lock": () => ({ groundLock: ["feet"], reach: [] }),
+  "no-contact": () => ({ groundLock: [], reach: [] }),
+} as const satisfies Record<string, (scene: Scene, source: Feet) => Support>;
 export type Route = keyof typeof ROUTES;
 
 const SIDES: readonly Side[] = ["left", "right"];
@@ -37,6 +39,7 @@ export interface FrameResult {
   jump: { source: number; solved: number };
   /** Distance of the ankles from their place in the first solved frame, metres. */
   ankleShift: number;
+  press: { source: Press; solved: Press };
 }
 
 export interface Clamp { phase: string; joint: string; action: string; requested: number; clamped: number }
@@ -86,20 +89,20 @@ function sourceMove(a: Pose, b: Pose, rig: RigName): number {
 }
 
 export function runForm(clip: Clip, form: string, route: Route): FormRun {
+  const scene = sceneOf(clip);
   const poses = clip.depth.map((_, frame) => samplePose(clip, form, frame));
-  const converted = poses.map((pose) => retarget(pose, clip.rig));
-  const keys = converted.map(({ angles }, frame) => ({
-    time: frame / clip.fps,
-    angles,
-    contacts: ROUTES[route](sourceFeet(poses[frame]!, clip.rig)),
-  }));
-  const document = toPosecode(`TTF1 ${form}`, keys);
+  const converted = poses.map((pose) => retarget(pose, clip.rig, scene));
+  const keys = converted.map(({ angles }, frame) => {
+    const { groundLock: contacts, reach } = ROUTES[route](scene, sourceFeet(poses[frame]!, clip.rig));
+    return { time: frame / clip.fps, angles, contacts, reach };
+  });
+  const document = toPosecode(`TTF1 ${form}`, keys, { startPose: scene.startPose, props: scene.bench ? ["bench"] : [] });
   const result = probeMovement(document);
   // Phase i ends at source frame i + 1. Frame 0 is the start pose.
   const frames = result.phases.map((phase, i): FrameResult => ({
     frame: i + 1,
     source: sourceFeet(poses[i + 1]!, clip.rig),
-    retargetOnly: unclampedFeet(converted[i + 1]!.angles),
+    retargetOnly: unclampedFeet(converted[i + 1]!.angles, scene.root),
     solved: posecodeFeet(phase.bones, phase.boneQuaternions),
     lowest: phase.meshMinY,
     segmentError: segmentErrors(poses[i + 1]!, clip.rig, phase),
@@ -108,6 +111,7 @@ export function runForm(clip: Clip, form: string, route: Route): FormRun {
       solved: i === 0 ? 0 : solvedMove(result.phases[i - 1]!, phase, phase.bones.keys()),
     },
     ankleShift: solvedMove(result.phases[0]!, phase, ["ankle_left", "ankle_right"]),
+    press: { source: sourcePress(poses[i + 1]!, clip.rig), solved: posecodePress(phase) },
   }));
   const clamps = result.warnings.map(({ phase, joint, action, requested, clamped }) => ({ phase, joint, action, requested, clamped }));
   return { form, route, document, errors: result.errors.length, clamps, frames };

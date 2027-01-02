@@ -9,7 +9,9 @@
 import * as THREE from "three";
 import { BODIES, JOINTS, RIGS, SOURCE_SIDE, type Body, type JointName, type RigName, type Side } from "./body.js";
 import type { Pose } from "./clip.js";
+import { handAngles } from "./hand.js";
 import { toQuaternion } from "./sample.js";
+import type { Scene } from "./scene.js";
 
 export interface Angles { x: number; y: number; z: number }
 
@@ -96,26 +98,33 @@ function legOf(frameAt: FrameAt, side: Side, hinge: number): { angles: [string, 
   };
 }
 
-function armOf(frameAt: FrameAt, side: Side, chest: THREE.Quaternion): [string, Angles][] {
+function armOf(frameAt: FrameAt, side: Side, chest: THREE.Quaternion, holdsBar: boolean): [string, Angles][] {
   const s = SOURCE_SIDE[side];
   const { frame, bend } = bendOf(frameAt(`upper${s}`), frameAt(`fore0${s}`), -1);
-  // The turn of the forearm and the hand is not converted: the squat does not need it.
-  return [[`shoulder_${side}`, anglesOf(local(chest, frame))], [`elbow_${side}`, { x: bend, y: 0, z: 0 }]];
+  const shoulder: [string, Angles] = [`shoulder_${side}`, anglesOf(local(chest, frame))];
+  // The turn of a free forearm and hand is not converted: a squat does not need it.
+  if (!holdsBar) return [shoulder, [`elbow_${side}`, { x: bend, y: 0, z: 0 }]];
+  const { roll, wrist } = handAngles(frame.clone().multiply(aboutX(bend)), frameAt(`grip${s}`));
+  return [shoulder, [`elbow_${side}`, { x: bend, y: roll, z: 0 }], [`wrist_${side}`, wrist]];
 }
 
-export function retarget(pose: Pose, rig: RigName): Retargeted {
-  const frameAt: FrameAt = (joint) => frameOf(pose, joint, rig);
+export function retarget(pose: Pose, rig: RigName, scene?: Pick<Scene, "root" | "holdsBar">): Retargeted {
+  // Everything counts from the root of the start pose.
+  const toRoot = scene?.root.clone().invert() ?? new THREE.Quaternion();
+  const frameAt: FrameAt = (joint) => toRoot.clone().multiply(frameOf(pose, joint, rig));
   const pelvis = anglesOf(frameAt("pelvis"));
   const chest = frameAt("chest");
-  const legs = SIDES.map((side) => legOf(frameAt, side, pelvis.x));
+  // The pelvis only hinges forward. What it cannot do goes to the spine and the hips.
+  const hinge = Math.max(0, pelvis.x);
+  const legs = SIDES.map((side) => legOf(frameAt, side, hinge));
   return {
     angles: new Map<string, Angles>([
-      ["pelvis", { x: pelvis.x, y: 0, z: 0 }],
-      ["spine", anglesOf(local(aboutX(pelvis.x), chest))],
+      ["pelvis", { x: hinge, y: 0, z: 0 }],
+      ["spine", anglesOf(local(aboutX(hinge), chest))],
       ["neck", anglesOf(local(chest, frameAt("head")))],
       ...legs.flatMap((leg) => leg.angles),
-      ...SIDES.flatMap((side) => armOf(frameAt, side, chest)),
+      ...SIDES.flatMap((side) => armOf(frameAt, side, chest, scene?.holdsBar ?? false)),
     ]),
-    dropped: new Map<string, Angles>([["pelvis", { ...pelvis, x: 0 }], ...legs.flatMap((leg) => leg.dropped)]),
+    dropped: new Map<string, Angles>([["pelvis", { ...pelvis, x: pelvis.x - hinge }], ...legs.flatMap((leg) => leg.dropped)]),
   };
 }

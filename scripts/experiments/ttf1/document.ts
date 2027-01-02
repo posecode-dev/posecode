@@ -6,9 +6,14 @@ export interface Key {
   /** Seconds from the start of the clip. */
   time: number;
   angles: ReadonlyMap<string, Angles>;
-  /** Floor contacts on the way to this key, as `ground-lock` names. */
+  /** Contacts on the way to this key, as `ground-lock` names. */
   contacts: readonly string[];
+  /** `reach` lines on the way to this key. */
+  reach?: readonly string[];
 }
+
+export interface Setting { startPose: string; props: readonly string[] }
+const ON_THE_FLOOR: Setting = { startPose: "standing", props: [] };
 
 /** Bones whose chain points up, and the knee, bend forward around +x. See `joints.ts` in the parser. */
 const POSITIVE_FLEXION = new Set(["knee", "spine", "chest", "neck", "head"]);
@@ -35,7 +40,7 @@ function usedAxes(keys: readonly Key[], bone: string): Axis[] {
   return AXES.filter((axis) => keys.some((key) => Math.abs(key.angles.get(bone)![axis]) >= 0.05));
 }
 
-export function toPosecode(name: string, keys: readonly Key[]): string {
+export function toPosecode(name: string, keys: readonly Key[], { startPose, props }: Setting = ON_THE_FLOOR): string {
   const [first, ...rest] = keys;
   if (!first || rest.length === 0) throw new Error("A document needs two or more keys");
   const axes = new Map([...first.angles.keys()].map((bone) => [bone, usedAxes(keys, bone)]));
@@ -46,11 +51,13 @@ export function toPosecode(name: string, keys: readonly Key[]): string {
     `  step "K${i + 1}" ${(key.time - keys[i]!.time).toFixed(6)}s linear:`,
     ...lines(key),
     ...(key.contacts.length > 0 ? [`    ground-lock: ${key.contacts.join(", ")}`] : []),
+    ...(key.reach ?? []).map((line) => `    reach: ${line}`),
   ]);
   return [
     `posecode exercise "${name.replaceAll('"', "'")}"`,
     "  rig humanoid",
-    "  pose start = standing:",
+    ...props.map((prop) => `  prop ${prop}`),
+    `  pose start = ${startPose}:`,
     ...lines(first),
     ...steps,
     "",

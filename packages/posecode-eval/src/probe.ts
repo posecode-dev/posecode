@@ -29,6 +29,7 @@ import {
   alignFloorContacts,
   alignGripFrames,
   buildMannequin,
+  bodySupport,
   buildProps,
   buildTimeline,
   depenetrate,
@@ -42,6 +43,7 @@ import {
   aimHead,
   gripContactPoint,
   groundFigure,
+  keepFeetAboveFloor,
   isDipBarGrip,
   levelPlantedFeet,
   solvePlants,
@@ -645,7 +647,7 @@ export function probeMovement(
       };
     });
 
-  const measureGroundLocks = (active: readonly string[]): ContactResidual[] => {
+  const measureGroundLocks = (active: readonly string[], backRest: number): ContactResidual[] => {
     const bones = new Set<string>();
     for (const name of active) {
       const expanded = m.effectors[name];
@@ -655,7 +657,9 @@ export function probeMovement(
     return [...bones].map((boneId) => {
       const effector = m.bones.get(boneId);
       const point = effector?.getWorldPosition(new THREE.Vector3()) ?? null;
-      const height = floorContactHeight(m, boneId);
+      const aboveFloor = floorContactHeight(m, boneId);
+      const onBench = backRest > 0 && (m.effectors.back ?? []).includes(boneId);
+      const height = aboveFloor === null ? null : aboveFloor - (onBench ? backRest : 0);
       const target = point && height !== null
         ? point.clone().setY(point.y - height)
         : null;
@@ -737,7 +741,8 @@ export function probeMovement(
       v.z += info.rootOffset.z;
       anchors.set(id, v);
     }
-    applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
+    const support = bodySupport(info, ir.startPose, propScene.backRest);
+    applyGroundLock(m, support.groundLock, anchors, info.soleWeights, info.landing, support.backRest);
     // Same production ordering as Viewer.frame(): whole-body pins, bar grips,
     // solid-prop correction, then ROM-constrained per-limb reach IK.
     const pendingContacts: PendingContact[] = [
@@ -766,18 +771,20 @@ export function probeMovement(
     // support, then solve the independent limbs once more before floor safety.
     if (needsSupportRefinement(info)) {
       for (let refinement = 0; refinement < 3; refinement++) {
-        applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
+        applyGroundLock(m, support.groundLock, anchors, info.soleWeights, info.landing, support.backRest);
         reachContacts = applyReaches(info.reaches);
         alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
         enforceContactRom(m);
       }
     }
+    if (support.backRest > 0) keepFeetAboveFloor(m);
     // Viewer safety net: a ground-locked phase is planted, so clamp both ways
     // (its lowest point sits exactly on the floor); an unlocked phase may be
     // airborne, so only rescue parts that dip below y=0. Mirror index.ts.
     m.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(m.root);
-    const floorBound = info.grips.length === 0 && !info.pins.some((pin) => pin.anchor !== "floor");
+    const floorBound = support.backRest === 0
+      && info.grips.length === 0 && !info.pins.some((pin) => pin.anchor !== "floor");
     if (box.min.y < 0 || (floorBound && box.min.y > 0)) {
       m.root.position.y -= box.min.y;
       m.root.updateMatrixWorld(true);
@@ -799,7 +806,7 @@ export function probeMovement(
         [...pendingContacts, ...reachContacts]
           .filter((contact) => contact.kind !== "reach" || contact.weight >= 0.99),
       ),
-      ...measureGroundLocks(info.groundLock),
+      ...measureGroundLocks(info.groundLock, support.backRest),
     ];
     previousSolvedEffectors = new Map();
     for (const ids of Object.values(m.effectors)) {
@@ -882,7 +889,8 @@ export function probeMovement(
         point.z += info.rootOffset.z;
         anchors.set(id, point);
       }
-      applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
+      const support = bodySupport(info, ir.startPose, propScene.backRest);
+      applyGroundLock(m, support.groundLock, anchors, info.soleWeights, info.landing, support.backRest);
       applyPins(info.pins, phaseIndex);
       applyGrips(info.grips);
 
@@ -905,15 +913,16 @@ export function probeMovement(
       enforceContactRom(m);
       if (needsSupportRefinement(info)) {
         for (let refinement = 0; refinement < 3; refinement++) {
-          applyGroundLock(m, info.groundLock, anchors, info.soleWeights, info.landing);
+          applyGroundLock(m, support.groundLock, anchors, info.soleWeights, info.landing, support.backRest);
           applyReaches(info.reaches);
           alignFloorContacts(m, info.reaches, info.pins, info.groundLock, authoredFingers);
           enforceContactRom(m);
         }
       }
+      if (support.backRest > 0) keepFeetAboveFloor(m);
       m.root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(m.root);
-      const floorBound = info.grips.length === 0
+      const floorBound = support.backRest === 0 && info.grips.length === 0
         && !info.pins.some((pin) => pin.anchor !== "floor");
       if (box.min.y < 0 || (floorBound && box.min.y > 0)) {
         m.root.position.y -= box.min.y;
